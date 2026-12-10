@@ -1,0 +1,19 @@
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: load
+spec:
+  owner: platform-team
+  purpose: Synthetic traffic from GuideLLM for benchmarks and capacity tests
+  priority: batch
+  models:
+    allowed: [kade-default]
+    default: kade-default
+  limits:
+    tokensPerMinute: 500000
+    tokensPerDay: 20000000
+    maxConcurrentRequests: 64
+  budget:
+    monthlyEUR: 0
+  telemetry:
+    captureContent: false

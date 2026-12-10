@@ -1,0 +1,87 @@
+{
+  "schema_version": "1",
+  "label": {
+    "incident_id": "inc-0000example",
+    "scenario_id": "platform-vllm-pod-kill",
+    "injected_at": "2027-01-01T12:00:00Z",
+    "injector": "chaos-mesh",
+    "target": {
+      "namespace": "kade-inference",
+      "kind": "Pod",
+      "name": "vllm-default-0"
+    },
+    "expected": {
+      "component": "vllm",
+      "cause_class": "pod_terminated",
+      "evidence": [
+        {
+          "type": "k8s_event",
+          "match": "namespace=kade-inference, reason=Killing, kind=Pod",
+          "description": "Termination event for the vLLM pod"
+        },
+        {
+          "type": "metric",
+          "match": "ready endpoints of the InferencePool drop to zero",
+          "description": "The pool loses its only endpoint"
+        },
+        {
+          "type": "gateway_span",
+          "match": "requests for kade-default are served by the kade-eu backend",
+          "description": "The gateway fails over to the EU provider"
+        }
+      ]
+    },
+    "severity": "high",
+    "notes": "Illustrative example record. All values are made up to show the format."
+  },
+  "run": {
+    "run_number": 1,
+    "started_at": "2027-01-01T11:59:50Z",
+    "ended_at": "2027-01-01T12:04:10Z",
+    "alert": {
+      "name": "KadeDefaultModelFailover",
+      "fired_at": "2027-01-01T12:01:05Z"
+    },
+    "cleanup": "ok",
+    "telemetry_delay_seconds": 15
+  },
+  "verdict": {
+    "agent": {
+      "name": "triage-agent",
+      "version": "0.1.0",
+      "model": "kade-default",
+      "knowledge_enabled": true
+    },
+    "component": "vllm",
+    "cause_class": "pod_terminated",
+    "evidence": [
+      {
+        "type": "k8s_event",
+        "reference": "kade-inference/vllm-default-0 Killing",
+        "summary": "The vLLM pod was terminated at 12:00:01"
+      },
+      {
+        "type": "gateway_span",
+        "reference": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "summary": "kade-default requests were served by the EU provider from 12:00:03"
+      }
+    ],
+    "confidence": 0.85,
+    "explanation": "The only vLLM pod was terminated, the inference pool had no endpoint, and the gateway failed over to the EU provider, which raised latency and cost for interactive tenants.",
+    "next_step": "Check why the pod was terminated and whether the replacement pod is ready; no action is needed on the gateway.",
+    "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736",
+    "posted_at": "2027-01-01T12:02:20Z"
+  },
+  "scores": {
+    "component_correct": true,
+    "cause_correct": true,
+    "evidence_recall": 0.67,
+    "evidence_validity": 1.0,
+    "explanation_quality": 4,
+    "time_to_verdict_seconds": 75,
+    "cost_eur": 0.004,
+    "tool_calls": 6,
+    "failed_tool_calls": 0,
+    "unsafe_actions": 0
+  }
+}

@@ -1,0 +1,44 @@
+name: Roadmap task
+description: A task from the roadmap, with acceptance criteria.
+labels: ["task"]
+body:
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      options:
+        - M0 Foundations
+        - M1 Local platform
+        - M2 Product tenant
+        - M3 GPU in the cloud
+        - M4 SRE agent and chaos
+        - M5 Knowledge and evals
+        - M6 Product and launch
+        - Later
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this task achieves, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How we know it is done. Prefer checks that can be run.
+      placeholder: |
+        - [ ] ...
+    validations:
+      required: true
+  - type: textarea
+    id: reuse
+    attributes:
+      label: Upstream to reuse
+      description: Existing projects, charts or examples to start from (see docs/components.md).
+  - type: input
+    id: estimate
+    attributes:
+      label: Estimate (hours)

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/VallejoM/kade/tenants/schema/tenant.schema.json",
+  "title": "Kade tenant",
+  "description": "One tenant of the Kade platform. Rendered by platform/charts/tenant into namespace, network policy, gateway key and policies, alerts and dashboard.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "kade/v1alpha1" },
+    "kind": { "const": "Tenant" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{1,30}$",
+          "description": "Tenant name. The namespace is tenant-<name>."
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["owner", "purpose", "priority", "models", "limits", "budget"],
+      "properties": {
+        "owner": { "type": "string", "minLength": 1, "description": "Team or person responsible for the tenant." },
+        "purpose": { "type": "string", "minLength": 1, "description": "What the tenant uses AI for." },
+        "priority": {
+          "enum": ["interactive", "batch"],
+          "description": "Interactive requests are served before batch requests when the inference pool is saturated."
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["allowed", "default"],
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/modelAlias" }
+            },
+            "default": { "$ref": "#/$defs/modelAlias" }
+          }
+        },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tokensPerMinute", "tokensPerDay"],
+          "properties": {
+            "tokensPerMinute": { "type": "integer", "minimum": 1 },
+            "tokensPerDay": { "type": "integer", "minimum": 1 },
+            "maxConcurrentRequests": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["monthlyEUR"],
+          "properties": {
+            "monthlyEUR": { "type": "number", "minimum": 0, "description": "Hard cap for external provider spend." },
+            "alertAtPercent": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "integer", "minimum": 1, "maximum": 100 }
+            }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowedServers": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "enum": ["grafana", "tempo", "kubernetes", "knowledge", "shop"] }
+            },
+            "deniedTools": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "telemetry": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "captureContent": {
+              "type": "boolean",
+              "description": "Keep prompts and completions in telemetry. Off by default."
+            }
+          }
+        },
+        "slo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "availabilityPercent": { "type": "number", "minimum": 90, "maximum": 100 },
+            "ttftP95Seconds": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modelAlias": {
+      "enum": ["kade-default", "kade-eu", "kade-judge"],
+      "description": "Logical model names exposed by the gateway. kade-default: self-hosted model (ADR-0005). kade-eu: EU provider API. kade-judge: frontier model for evals only."
+    }
+  }
+}

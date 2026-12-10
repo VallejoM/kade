@@ -1,0 +1,50 @@
+# Tenants
+
+One file per tenant. Adding a tenant is a pull request; merging it lets Argo CD render the [tenant chart](../platform/charts/tenant/README.md). Files are validated against [`schema/tenant.schema.json`](schema/tenant.schema.json) in pre-commit and CI.
+
+| Tenant | Workload | Priority |
+| --- | --- | --- |
+| [`shop`](shop.yaml) | OpenTelemetry Demo: assistant and product reviews | interactive |
+| [`sre`](sre.yaml) | `triage-agent` and HolmesGPT | interactive |
+| [`evals`](evals.yaml) | Eval harness and LLM judge | batch |
+| [`load`](load.yaml) | GuideLLM synthetic traffic | batch |
+
+## Format
+
+```yaml
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: example              # namespace becomes tenant-example
+spec:
+  owner: example-team
+  purpose: What the tenant uses AI for
+  priority: interactive      # interactive | batch
+  models:
+    allowed: [kade-default, kade-eu]
+    default: kade-default
+  limits:
+    tokensPerMinute: 60000
+    tokensPerDay: 2000000
+    maxConcurrentRequests: 16
+  budget:
+    monthlyEUR: 10           # hard cap for external provider spend
+    alertAtPercent: [50, 80, 100]
+  mcp:
+    allowedServers: [shop]   # grafana | tempo | kubernetes | knowledge | shop
+  telemetry:
+    captureContent: false    # keep prompts and completions in telemetry
+  slo:
+    availabilityPercent: 99.5
+    ttftP95Seconds: 2
+```
+
+## Model aliases
+
+Tenants never name a concrete model. The gateway exposes logical names, so the model behind them can change without touching tenants ([ADR-0005](../docs/adr/0005-default-model.md)).
+
+| Alias | Backed by |
+| --- | --- |
+| `kade-default` | Self-hosted model in the inference pool, failing over to `kade-eu` |
+| `kade-eu` | An EU-based provider's API |
+| `kade-judge` | A frontier model, for evals only |

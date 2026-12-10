@@ -1,0 +1,82 @@
+# ADR-0004: vLLM behind a Gateway API InferencePool with the llm-d router, scaled by KEDA
+
+- Status: accepted
+- Deciders: Kade maintainers
+
+## Context and problem statement
+
+Kade serves an open-weight model on its own GPU. Requests must be routed to model server pods in a way that understands LLM load, the deployment must scale with demand and down to zero when idle, and the whole path must be observable. How do we serve and route?
+
+## Decision drivers
+
+- Inference-aware routing (queue depth, KV cache) instead of round robin.
+- Standard Kubernetes APIs rather than a vendor-specific router.
+- Scale to zero on a personal budget; measurable cold start.
+- Work without a GPU in local mode and in CI.
+- Rich metrics and tracing.
+
+## Considered options
+
+1. vLLM behind an InferencePool (Gateway API Inference Extension) with the llm-d router as endpoint picker
+2. vLLM behind a plain Kubernetes Service
+3. vLLM production-stack with its own router
+4. KServe
+5. The full llm-d stack with prefill/decode disaggregation
+
+## Decision outcome
+
+Chosen option: **vLLM behind an InferencePool with the llm-d router as endpoint picker**, autoscaled by **KEDA** on `vllm:num_requests_waiting` with a minimum of zero replicas. In local mode, [`llm-d-inference-sim`](https://github.com/llm-d/llm-d-inference-sim) replaces vLLM.
+
+- An InferencePool "references an endpoint picker" instead of round robin ([Red Hat](https://developers.redhat.com/articles/2026/03/24/run-model-service-multiple-llms-openshift)); agentgateway documents exactly this pattern with the [llm-d router](https://agentgateway.dev/docs/kubernetes/1.1.x/documentation/inference/).
+- The simulator mimics vLLM's API and a subset of its Prometheus metrics without a GPU, which makes local mode and multi-replica routing demos possible.
+- Model weights are stored in S3 and loaded with Run:ai Model Streamer, as in the [AWS guide](https://docs.aws.amazon.com/eks/latest/userguide/ml-inference-load-serve-model.html), to shorten cold starts.
+- GPU enablement uses the NVIDIA GPU Operator for the device plugin and the DCGM exporter. Whether its driver component is enabled depends on the EKS AMI chosen in M3 (accelerated AMIs ship the driver).
+
+### Consequences
+
+- Good: the routing layer is a Kubernetes standard, implemented by several gateways.
+- Good: the same manifests work with the simulator and with vLLM.
+- Bad: with one GPU there is one replica, so smart routing has nothing to choose between. Routing behaviour is demonstrated with simulator replicas; the GPU is used for performance and cost.
+- Bad: scale to zero means cold starts of minutes (node, image, weights). This is measured and shown, not hidden; demos pre-warm.
+
+### Confirmation
+
+- Local mode: two simulator replicas behind the pool; routing decisions visible in telemetry.
+- Cloud mode: KEDA scales vLLM from zero on the first request and back to zero when idle; cold start breakdown documented.
+
+### If this turns out to be wrong
+
+Use a plain Service in front of vLLM and keep KEDA; routing quality drops but nothing else changes. If the endpoint picker is the problem, the pool's failure mode can be set to fail open.
+
+## Pros and cons of the options
+
+### InferencePool with the llm-d router
+
+- Good: queue- and cache-aware routing; standard API; supported by agentgateway.
+- Bad: young APIs that still change between versions.
+
+### Plain Service
+
+- Good: simplest.
+- Bad: round robin ignores LLM load; teaches nothing AI platform roles ask about.
+
+### vLLM production-stack router
+
+- Good: purpose-built, ships Grafana dashboards.
+- Bad: its own router instead of the Kubernetes standard.
+
+### KServe
+
+- Good: mature model-serving platform.
+- Bad: large surface for one maintainer; overlaps with the gateway.
+
+### Full llm-d with disaggregation
+
+- Good: state of the art for large deployments.
+- Bad: needs multiple GPUs; a non-goal for v1. Kade reuses llm-d's router and well-lit path defaults only.
+
+## More information
+
+- [Gateway API Inference Extension](https://gateway-api-inference-extension.sigs.k8s.io)
+- [llm-d well-lit path: intelligent inference scheduling](https://llm-d.ai/docs/guide/Installation/inference-scheduling)
+- [KEDA](https://keda.sh)

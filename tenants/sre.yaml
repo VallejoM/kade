@@ -1,0 +1,25 @@
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: sre
+spec:
+  owner: platform-team
+  purpose: Incident investigation by triage-agent and HolmesGPT
+  priority: interactive
+  models:
+    allowed: [kade-default, kade-eu]
+    default: kade-default
+  limits:
+    tokensPerMinute: 60000
+    tokensPerDay: 3000000
+    maxConcurrentRequests: 8
+  budget:
+    monthlyEUR: 15
+    alertAtPercent: [50, 80, 100]
+  mcp:
+    allowedServers: [grafana, tempo, kubernetes, knowledge]
+  telemetry:
+    captureContent: true
+  slo:
+    availabilityPercent: 99.5
+    ttftP95Seconds: 2

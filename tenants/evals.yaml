@@ -1,0 +1,20 @@
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: evals
+spec:
+  owner: platform-team
+  purpose: Eval harness and LLM judge; intentionally a noisy neighbour at batch priority
+  priority: batch
+  models:
+    allowed: [kade-default, kade-judge]
+    default: kade-judge
+  limits:
+    tokensPerMinute: 120000
+    tokensPerDay: 5000000
+    maxConcurrentRequests: 32
+  budget:
+    monthlyEUR: 20
+    alertAtPercent: [50, 80, 100]
+  telemetry:
+    captureContent: true

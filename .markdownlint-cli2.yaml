@@ -1,0 +1,17 @@
+config:
+  default: true
+  # Long lines are normal in prose and tables.
+  MD013: false
+  # Allow repeated headings in different sections (for example "Consequences").
+  MD024:
+    siblings_only: true
+  # Inline HTML is not used, but keep the door open for <details>.
+  MD033:
+    allowed_elements: [details, summary, br]
+  # Tables use leading and trailing pipes.
+  MD055:
+    style: leading_and_trailing
+ignores:
+  - CHANGELOG.md
+  # GitHub pull request templates conventionally start with a level-2 heading.
+  - .github/PULL_REQUEST_TEMPLATE.md

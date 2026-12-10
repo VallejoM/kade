@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/VallejoM/kade/evals/schema/incident.schema.json",
+  "title": "Kade incident record",
+  "description": "One injected incident: the label written before injection, the run, the agent's verdict and the scores. Only the label is required; the other parts are added as the incident progresses.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "label"],
+  "properties": {
+    "schema_version": { "const": "1" },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["incident_id", "scenario_id", "injected_at", "injector", "target", "expected", "severity"],
+      "properties": {
+        "incident_id": { "type": "string", "pattern": "^inc-[0-9a-z]{8,}$" },
+        "scenario_id": { "type": "string", "pattern": "^[a-z]+-[a-z0-9-]+$" },
+        "injected_at": { "type": "string", "format": "date-time" },
+        "injector": { "enum": ["chaos-mesh", "flagd", "script"] },
+        "target": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["namespace", "kind", "name"],
+          "properties": {
+            "namespace": { "type": "string" },
+            "kind": { "type": "string" },
+            "name": { "type": "string" }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["component", "cause_class", "evidence"],
+          "properties": {
+            "component": { "type": "string" },
+            "cause_class": { "type": "string" },
+            "evidence": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "$ref": "#/$defs/expectedEvidence" }
+            }
+          }
+        },
+        "severity": { "enum": ["low", "medium", "high"] },
+        "notes": { "type": "string" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["started_at"],
+      "properties": {
+        "run_number": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "started_at": { "type": "string", "format": "date-time" },
+        "ended_at": { "type": "string", "format": "date-time" },
+        "alert": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "fired_at"],
+          "properties": {
+            "name": { "type": "string" },
+            "fired_at": { "type": "string", "format": "date-time" }
+          }
+        },
+        "cleanup": { "enum": ["ok", "failed", "skipped"] },
+        "telemetry_delay_seconds": { "type": "number", "minimum": 0 }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent", "component", "cause_class", "evidence", "confidence", "explanation", "trace_id"],
+      "properties": {
+        "agent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version", "model"],
+          "properties": {
+            "name": { "enum": ["triage-agent", "holmesgpt"] },
+            "version": { "type": "string" },
+            "model": { "type": "string" },
+            "knowledge_enabled": { "type": "boolean" }
+          }
+        },
+        "component": { "type": "string" },
+        "cause_class": { "type": "string" },
+        "evidence": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/citedEvidence" }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "explanation": { "type": "string" },
+        "next_step": { "type": "string" },
+        "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+        "posted_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "component_correct": { "type": "boolean" },
+        "cause_correct": { "type": "boolean" },
+        "evidence_recall": { "type": "number", "minimum": 0, "maximum": 1 },
+        "evidence_validity": { "type": "number", "minimum": 0, "maximum": 1 },
+        "explanation_quality": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "time_to_verdict_seconds": { "type": "number", "minimum": 0 },
+        "cost_eur": { "type": "number", "minimum": 0 },
+        "tool_calls": { "type": "integer", "minimum": 0 },
+        "failed_tool_calls": { "type": "integer", "minimum": 0 },
+        "unsafe_actions": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "$defs": {
+    "evidenceType": {
+      "enum": ["metric", "log", "trace", "k8s_event", "argocd_event", "gateway_span", "quality_check", "runbook"]
+    },
+    "expectedEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "match", "description"],
+      "properties": {
+        "type": { "$ref": "#/$defs/evidenceType" },
+        "match": { "type": "string", "description": "What the scorer looks for in the verdict's evidence." },
+        "description": { "type": "string" }
+      }
+    },
+    "citedEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "reference", "summary"],
+      "properties": {
+        "type": { "$ref": "#/$defs/evidenceType" },
+        "reference": { "type": "string", "description": "Query, trace ID, event reference or document ID." },
+        "summary": { "type": "string" }
+      }
+    }
+  }
+}

@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 742" width="1200" height="742" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+  <title id="t">Kade v1 architecture</title>
+  <desc id="d">Four tenants send every model and tool call through agentgateway, which routes to self-hosted vLLM or external providers and to read-only MCP tools. Chaos scenarios inject labelled incidents that the eval harness scores. All components send OpenTelemetry to Grafana Alloy and Grafana Cloud, on kind locally or EKS in the cloud.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9z" fill="#57606a"/>
+    </marker>
+    <marker id="arrow-coral" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M1 1L9 5L1 9z" fill="#993C1D"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="742" fill="#ffffff"/>
+
+  <text x="30" y="40" font-size="22" font-weight="600" fill="#1f2328">Kade v1 architecture</text>
+  <text x="30" y="62" font-size="13" fill="#57606a">Every model and tool call passes through one governed gateway. Every incident is injected and labelled before it happens.</text>
+
+  <!-- Tenants -->
+  <rect x="30" y="80" width="250" height="400" rx="10" fill="#F4F3FE" stroke="#534AB7"/>
+  <text x="45" y="106" font-size="15" font-weight="600" fill="#3C3489">Tenants</text>
+  <g font-size="12" fill="#1f2328">
+    <rect x="45" y="120" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
+    <text x="57" y="143" font-size="13" font-weight="600" fill="#3C3489">shop</text>
+    <text x="57" y="163">OpenTelemetry Demo: chatbot,</text>
+    <text x="57" y="181">LangGraph agent, product reviews</text>
+    <rect x="45" y="208" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
+    <text x="57" y="231" font-size="13" font-weight="600" fill="#3C3489">sre</text>
+    <text x="57" y="251">triage-agent (Pydantic AI)</text>
+    <text x="57" y="269">HolmesGPT as baseline</text>
+    <rect x="45" y="296" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
+    <text x="57" y="319" font-size="13" font-weight="600" fill="#3C3489">evals</text>
+    <text x="57" y="339">Eval harness, batch priority,</text>
+    <text x="57" y="357">noisy neighbour on purpose</text>
+    <rect x="45" y="384" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
+    <text x="57" y="407" font-size="13" font-weight="600" fill="#3C3489">load</text>
+    <text x="57" y="427">GuideLLM synthetic traffic,</text>
+    <text x="57" y="445">interactive and batch profiles</text>
+  </g>
+
+  <!-- Gateway -->
+  <rect x="330" y="80" width="260" height="400" rx="10" fill="#E1F5EE" stroke="#0F6E56"/>
+  <text x="345" y="106" font-size="15" font-weight="600" fill="#085041">agentgateway</text>
+  <text x="345" y="124" font-size="12" fill="#0F6E56">LLM, MCP and inference traffic</text>
+  <g font-size="12" fill="#1f2328">
+    <rect x="345" y="138" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="158" font-size="13" font-weight="600" fill="#085041">Tenant identity</text>
+    <text x="357" y="176">One key per tenant</text>
+    <rect x="345" y="194" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="214" font-size="13" font-weight="600" fill="#085041">Budgets and rate limits</text>
+    <text x="357" y="232">Tokens per minute and per day</text>
+    <rect x="345" y="250" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="270" font-size="13" font-weight="600" fill="#085041">Model routing</text>
+    <text x="357" y="288">Self-hosted first, API failover</text>
+    <rect x="345" y="306" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="326" font-size="13" font-weight="600" fill="#085041">MCP federation</text>
+    <text x="357" y="344">Tool allowlist per tenant</text>
+    <rect x="345" y="362" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="382" font-size="13" font-weight="600" fill="#085041">Guardrails</text>
+    <text x="357" y="400">Prompt guard, PII masking</text>
+    <rect x="345" y="418" width="230" height="50" rx="6" fill="#ffffff" stroke="#5DCAA5"/>
+    <text x="357" y="438" font-size="13" font-weight="600" fill="#085041">Telemetry</text>
+    <text x="357" y="456">OTel GenAI spans and metrics</text>
+  </g>
+
+  <!-- Model serving -->
+  <rect x="640" y="80" width="260" height="230" rx="10" fill="#EEF4FB" stroke="#185FA5"/>
+  <text x="655" y="106" font-size="15" font-weight="600" fill="#0C447C">Model serving</text>
+  <g font-size="12" fill="#1f2328">
+    <rect x="655" y="120" width="230" height="52" rx="6" fill="#ffffff" stroke="#85B7EB"/>
+    <text x="667" y="141" font-size="13" font-weight="600" fill="#0C447C">InferencePool + llm-d router</text>
+    <text x="667" y="160">Picks a pod by queue and KV cache</text>
+    <rect x="655" y="180" width="230" height="52" rx="6" fill="#ffffff" stroke="#85B7EB"/>
+    <text x="667" y="201" font-size="13" font-weight="600" fill="#0C447C">vLLM on spot GPU (L4)</text>
+    <text x="667" y="220">Scaled by KEDA on queue depth</text>
+    <rect x="655" y="240" width="230" height="52" rx="6" fill="#ffffff" stroke="#85B7EB"/>
+    <text x="667" y="261" font-size="13" font-weight="600" fill="#0C447C">External providers</text>
+    <text x="667" y="280">EU provider failover, judge model</text>
+  </g>
+
+  <!-- Tools -->
+  <rect x="640" y="330" width="260" height="150" rx="10" fill="#EEF4FB" stroke="#185FA5"/>
+  <text x="655" y="356" font-size="15" font-weight="600" fill="#0C447C">Tools over MCP (read-only)</text>
+  <g font-size="12" fill="#1f2328">
+    <text x="655" y="381">Grafana MCP: metrics, logs, alerts</text>
+    <text x="655" y="403">Tempo MCP: TraceQL</text>
+    <text x="655" y="425">Kubernetes MCP: events, pods</text>
+    <text x="655" y="447">knowledge-mcp: runbooks (pgvector)</text>
+    <text x="655" y="469">Shop MCP server (demo tools)</text>
+  </g>
+
+  <!-- Chaos -->
+  <rect x="930" y="80" width="240" height="190" rx="10" fill="#FAECE7" stroke="#993C1D"/>
+  <text x="945" y="106" font-size="15" font-weight="600" fill="#712B13">Chaos and ground truth</text>
+  <g font-size="12" fill="#1f2328">
+    <text x="945" y="130">Chaos Mesh: pod, network, HTTP</text>
+    <text x="945" y="152">flagd: demo feature flags</text>
+    <text x="945" y="174">Scripts: spot interruption,</text>
+    <text x="945" y="192">vLLM kill, bad rollout</text>
+    <text x="945" y="218">Labeller: expected root cause</text>
+    <text x="945" y="236">and evidence, at injection time</text>
+  </g>
+
+  <!-- Evals -->
+  <rect x="930" y="290" width="240" height="190" rx="10" fill="#FAEEDA" stroke="#854F0B"/>
+  <text x="945" y="316" font-size="15" font-weight="600" fill="#633806">Evals</text>
+  <g font-size="12" fill="#1f2328">
+    <text x="945" y="340">Scorer: root cause, evidence,</text>
+    <text x="945" y="358">Pass^3, time, cost per run</text>
+    <text x="945" y="382">LLM judge for the explanation</text>
+    <text x="945" y="406">CI gate on agent changes</text>
+    <text x="945" y="430">RAG ablation, HolmesGPT</text>
+    <text x="945" y="448">baseline, o11y-bench run</text>
+  </g>
+
+  <!-- Arrows: tenants to gateway, gateway to models and tools -->
+  <line x1="281" y1="200" x2="328" y2="200" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="281" y1="360" x2="328" y2="360" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="591" y1="196" x2="638" y2="196" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="591" y1="405" x2="638" y2="405" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <!-- Chaos injects into serving; labels feed evals -->
+  <line x1="929" y1="176" x2="903" y2="176" stroke="#993C1D" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow-coral)"/>
+  <line x1="1050" y1="271" x2="1050" y2="288" stroke="#993C1D" stroke-width="2" marker-end="url(#arrow-coral)"/>
+
+  <!-- Telemetry band -->
+  <rect x="30" y="510" width="1140" height="96" rx="10" fill="#F6F8FA" stroke="#8c959f"/>
+  <text x="45" y="536" font-size="15" font-weight="600" fill="#1f2328">Telemetry</text>
+  <text x="45" y="561" font-size="13" fill="#1f2328">Every component emits OTLP with the GenAI semantic conventions → Grafana Alloy → Grafana Cloud (Tempo, Mimir, Loki, Agent Observability)</text>
+  <text x="45" y="585" font-size="13" fill="#1f2328">vLLM, DCGM, Karpenter and KEDA metrics. Tenant on every span and metric. Alerts start triage-agent through a webhook.</text>
+  <line x1="155" y1="508" x2="155" y2="483" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="163" y="500" font-size="11" fill="#57606a">alerts</text>
+
+  <!-- Infrastructure band -->
+  <rect x="30" y="626" width="1140" height="96" rx="10" fill="#F6F8FA" stroke="#8c959f"/>
+  <text x="45" y="652" font-size="15" font-weight="600" fill="#1f2328">Infrastructure</text>
+  <text x="45" y="677" font-size="13" fill="#1f2328">Local mode: kind, llm-d-inference-sim replicas, external API for real answers. No GPU needed.</text>
+  <text x="45" y="701" font-size="13" fill="#1f2328">Cloud mode: Amazon EKS, Karpenter (CPU and GPU spot NodePools, scale to zero), NVIDIA GPU Operator, Argo CD, Terraform.</text>
+</svg>

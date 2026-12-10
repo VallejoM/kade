@@ -1,0 +1,48 @@
+apiVersion: kade/v1alpha1
+kind: Scenario
+metadata:
+  name: platform-vllm-pod-kill
+spec:
+  layer: inference
+  description: Kill the vLLM pod that serves kade-default while interactive tenants send traffic.
+  preconditions:
+    - vLLM (cloud mode) or simulator replicas (local mode) serve kade-default in namespace kade-inference
+    - At least one interactive tenant is sending requests
+    - The kade-eu failover route is healthy
+  label:
+    expected:
+      component: vllm
+      cause_class: pod_terminated
+      evidence:
+        - type: k8s_event
+          match: "namespace=kade-inference, reason=Killing, kind=Pod"
+          description: Termination event for the vLLM pod
+        - type: metric
+          match: "ready endpoints of the InferencePool drop to zero"
+          description: The pool loses its only endpoint
+        - type: gateway_span
+          match: "requests for kade-default are served by the kade-eu backend"
+          description: The gateway fails over to the EU provider
+    severity: high
+  inject:
+    injector: chaos-mesh
+    manifest:
+      apiVersion: chaos-mesh.org/v1alpha1
+      kind: PodChaos
+      metadata:
+        name: kade-vllm-pod-kill
+        namespace: kade-chaos
+      spec:
+        action: pod-kill
+        mode: one
+        selector:
+          namespaces: [kade-inference]
+          labelSelectors:
+            app.kubernetes.io/name: vllm
+  wait:
+    alert: KadeDefaultModelFailover
+    timeoutSeconds: 600
+  cleanup:
+    - Delete the PodChaos object
+    - Wait until the vLLM pod is ready and the pool has an endpoint again
+    - Confirm kade-default traffic returns to the self-hosted backend

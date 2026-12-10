@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work as documented.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      placeholder: |
+        1. just up
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Mode
+      options:
+        - Local (kind)
+        - Cloud (EKS)
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Versions, logs and trace IDs
+      description: Remove secrets and personal data before pasting.

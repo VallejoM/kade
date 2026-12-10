@@ -1,0 +1,30 @@
+name: Proposal
+description: Propose a change to the architecture, scope or a component.
+labels: ["proposal"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is wrong or missing today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should change, and which existing project could do it?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Impact
+      options:
+        - label: Needs a new or updated ADR
+        - label: Changes the roadmap or the current milestone's scope
+        - label: Changes security or tenancy guarantees

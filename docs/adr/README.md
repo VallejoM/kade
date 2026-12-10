@@ -1,0 +1,24 @@
+# Architecture decision records
+
+Kade records every significant decision as an ADR in the [MADR](https://adr.github.io/madr/) format. Use [template.md](template.md) for new records.
+
+Rules:
+
+- One decision per file, numbered in order, never renumbered.
+- Status is one of `proposed`, `accepted`, `superseded by ADR-NNNN` or `deprecated`.
+- An accepted ADR is not edited to change the decision. Write a new ADR that supersedes it.
+- Every ADR names the alternative to switch to if the decision turns out to be wrong. The roadmap's scope rules rely on it.
+
+| ADR | Decision | Status |
+| --- | --- | --- |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions in MADR format | accepted |
+| [0002](0002-reference-cloud.md) | Local mode on kind; cloud mode on Amazon EKS with self-managed Karpenter | accepted |
+| [0003](0003-ai-gateway.md) | agentgateway as the single gateway for LLM, MCP and inference traffic | accepted |
+| [0004](0004-inference-serving.md) | vLLM behind a Gateway API InferencePool with the llm-d router, scaled by KEDA | accepted |
+| [0005](0005-default-model.md) | Qwen3.5-9B in FP8 as the default self-hosted model, EU provider as failover | proposed |
+| [0006](0006-workloads.md) | OpenTelemetry Demo as the product tenant; own SRE agent plus HolmesGPT as baseline | accepted |
+| [0007](0007-sre-agent-framework.md) | Build the SRE agent with Pydantic AI, not a hand-written loop | accepted |
+| [0008](0008-evaluation-ground-truth.md) | Ground truth from labelled, injected incidents; deterministic scoring first | accepted |
+| [0009](0009-telemetry.md) | OpenTelemetry GenAI conventions, Alloy pipeline, Grafana Cloud backend | accepted |
+| [0010](0010-knowledge-service.md) | Read-only MCP servers for tools; `knowledge-mcp` over PostgreSQL and pgvector | accepted |
+| [0011](0011-delivery.md) | GitOps with Argo CD, Terraform, pinned supply chain | accepted |
