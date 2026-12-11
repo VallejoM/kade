@@ -38,6 +38,14 @@ just lint
 4. Sign off every commit to certify the [Developer Certificate of Origin](https://developercertificate.org): `git commit -s`.
 5. Open a pull request using the template. CI must be green.
 
+## Releases
+
+release-please opens a release pull request from the Conventional Commits on `main` and writes [CHANGELOG.md](CHANGELOG.md). Merging it tags the release.
+
+- Versions stay at `0.x` until milestone M6. `v1.0.0` is the launch.
+- While on `0.x`, `feat:` bumps the minor version and `fix:` the patch version. Breaking changes also bump only the minor version.
+- Tags are plain `vX.Y.Z`.
+
 ## Conventions
 
 - **Language:** English, plain and specific.
