@@ -9,13 +9,18 @@ on:
 permissions:
   contents: read
 
+# One release run at a time; never cancel a run that may be tagging.
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
 jobs:
   release-please:
     name: release-please
     runs-on: ubuntu-latest
     permissions:
-      contents: write
-      pull-requests: write
+      contents: write # push the release branch, create tags and GitHub releases
+      pull-requests: write # open and update the release pull request
     steps:
       - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
         with:

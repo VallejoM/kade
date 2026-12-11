@@ -38,6 +38,21 @@ repos:
         files: ^evals/examples/.+\.json$
         args: [--schemafile, evals/schema/incident.schema.json]
 
+  # Semantic checks for workflows, including shellcheck on `run:` steps
+  - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
+    rev: v1.7.12.25
+    hooks:
+      - id: actionlint
+        additional_dependencies: [shellcheck-py==0.11.0.1]
+
+  # Security checks for workflows: injection, permissions, credential persistence
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+        # Offline keeps local runs and CI deterministic; online audits need a GitHub token
+        args: [--no-progress, --offline]
+
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.0
     hooks:

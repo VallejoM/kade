@@ -52,6 +52,7 @@ release-please opens a release pull request from the Conventional Commits on `ma
 - **Reuse first:** before adding code, check [components.md](docs/components.md) and upstream projects. New components need an ADR and a version pin.
 - **Pin everything:** container images by digest, GitHub Actions by commit SHA, Python dependencies with a lock file. Renovate proposes updates.
 - **No secrets in Git:** use `.env` locally (ignored) and External Secrets in the cloud. gitleaks runs in pre-commit and CI.
+- **Workflows:** actionlint and zizmor run in pre-commit. Every job gets the least permissions it needs, with a comment saying why.
 - **Read-only tools:** MCP servers and agent identities stay read-only. Write access for agents is out of scope for v1.
 - **Telemetry:** use the OpenTelemetry GenAI conventions; Kade-specific attributes use the `kade.` prefix ([observability.md](docs/observability.md)).
 - **Python:** uv for dependencies, Ruff for linting and formatting, ty for type checking, pytest for tests.

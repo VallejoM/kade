@@ -8,7 +8,11 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions: read-all
+permissions: {}
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analysis:
@@ -18,8 +22,10 @@ jobs:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
-      security-events: write
-      id-token: write
+      contents: read # check out the code
+      actions: read # read workflow runs for the CI-Tests and Dangerous-Workflow checks
+      security-events: write # upload results to code scanning
+      id-token: write # sign and publish results to the OpenSSF API
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
