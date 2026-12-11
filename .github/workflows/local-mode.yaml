@@ -1,0 +1,54 @@
+name: Local mode
+
+# Runs the same `just up` and `just down` a contributor runs on a laptop.
+# Later M1 steps extend it into the smoke test described in docs/roadmap.md.
+
+on:
+  pull_request:
+    paths:
+      - justfile
+      - platform/local/**
+      - .github/workflows/local-mode.yaml
+  push:
+    branches: [main]
+    paths:
+      - justfile
+      - platform/local/**
+      - .github/workflows/local-mode.yaml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: local-mode-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  up:
+    name: just up on kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.59.0"
+      - name: Install kind and kubectl
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version_file: platform/local/kind-version
+          install_only: true
+      - name: Create the cluster
+        run: |
+          start=$(date +%s)
+          just up
+          echo "Cluster ready in $(( $(date +%s) - start )) seconds" >> "$GITHUB_STEP_SUMMARY"
+      - name: Show what is running
+        if: always()
+        run: kubectl get pods --all-namespaces -o wide
+      - name: Delete the cluster
+        if: always()
+        run: just down

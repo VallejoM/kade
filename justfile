@@ -2,6 +2,12 @@
 
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+# Local mode pins. The kind version lives in its own file so that CI reads the
+# same value. Update the node image together with kind, from the kind release notes.
+kind_version := trim(read("platform/local/kind-version"))
+kind_node_image := "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
+cluster := "kade"
+
 # List available commands
 default:
     @just --list
@@ -18,13 +24,48 @@ lint:
 validate-tenants:
     pre-commit run check-jsonschema --all-files
 
-# Local mode: create the kind cluster and deploy the platform (milestone M1)
-up:
-    @echo "Not implemented yet: milestone M1. See docs/roadmap.md." && exit 1
+# Check the tools that local mode needs
+doctor:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    fail=0
+    for tool in docker kind kubectl; do
+      if ! command -v "$tool" >/dev/null; then
+        echo "missing: $tool (see platform/local/README.md)"
+        fail=1
+      fi
+    done
+    [ "$fail" -eq 0 ] || exit 1
+    if ! docker info >/dev/null 2>&1; then
+      echo "Docker is installed but not running. Start Docker Desktop, OrbStack or colima."
+      exit 1
+    fi
+    installed=$(kind version | awk '{print $2}')
+    if [ "$installed" != "{{ kind_version }}" ]; then
+      echo "warning: kind $installed is installed, Kade is tested with {{ kind_version }}"
+    fi
+    mem_gib=$(( $(docker info --format '{{{{.MemTotal}}') / 1024 / 1024 / 1024 ))
+    if [ "$mem_gib" -lt 8 ]; then
+      echo "warning: Docker has ${mem_gib} GiB of memory; 8 GiB or more is recommended"
+    fi
+    echo "ok: docker (${mem_gib} GiB), kind $installed, kubectl $(kubectl version --client -o json | sed -n 's/.*"gitVersion": "\(v[^"]*\)".*/\1/p' | head -1)"
 
-# Local mode: delete the kind cluster (milestone M1)
+# Local mode: create the kind cluster (later M1 steps add Argo CD and the platform)
+up: doctor
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if kind get clusters 2>/dev/null | grep -qx "{{ cluster }}"; then
+      echo "Cluster {{ cluster }} already exists."
+    else
+      kind create cluster --config platform/local/kind-config.yaml --image "{{ kind_node_image }}" --wait 180s
+    fi
+    kubectl config use-context "kind-{{ cluster }}" >/dev/null
+    kubectl wait --for=condition=Ready nodes --all --timeout=180s
+    kubectl get nodes -L kade/pool
+
+# Local mode: delete the kind cluster
 down:
-    @echo "Not implemented yet: milestone M1. See docs/roadmap.md." && exit 1
+    kind delete cluster --name "{{ cluster }}"
 
 # Cloud mode: create EKS with a spot GPU and deploy the platform (milestone M3)
 cloud-up:

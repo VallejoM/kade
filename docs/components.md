@@ -67,7 +67,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 
 | Component | Version | Pinned in | Milestone |
 | --- | --- | --- | --- |
-| kind | | `platform/local` | M1 |
+| kind and node image | kind `v0.33.0`; `kindest/node:v1.37.0` by digest | `platform/local/kind-version`, `justfile` | M1 |
 | agentgateway | | `platform/gitops` | M1 |
 | Gateway API Inference Extension CRDs | | `platform/gitops` | M1 |
 | llm-d router (endpoint picker) | | `platform/gitops` | M1 |

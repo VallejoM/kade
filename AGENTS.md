@@ -28,9 +28,12 @@ A self-hosted, multi-tenant AI platform on Kubernetes with an SRE agent evaluate
 just            # list all commands
 just setup      # install pre-commit hooks
 just lint       # run every check CI runs
+just doctor     # check the tools local mode needs
+just up         # create the local kind cluster
+just down       # delete it
 ```
 
-Platform commands (`just up`, `just cloud-up`, `just chaos`, `just eval`) are added by their milestones.
+The remaining platform commands (`just cloud-up`, `just chaos`, `just eval`) are added by their milestones.
 
 ## Rules
 

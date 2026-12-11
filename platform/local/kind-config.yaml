@@ -1,12 +1,19 @@
 # kind cluster for local mode (milestone M1). No GPU: model servers are simulated.
+#
+# The node image is not set here. `just up` passes it with --image so that the
+# pin lives in one place (the justfile) and matches the kind version in
+# platform/local/kind-version.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: kade
 nodes:
+  # Runs the Kubernetes API server, etcd and the scheduler. No workloads.
   - role: control-plane
+  # Platform components: gateway, endpoint picker, model simulators, Argo CD, Alloy.
   - role: worker
     labels:
       kade/pool: platform
+  # Tenant workloads: one namespace per tenant.
   - role: worker
     labels:
       kade/pool: tenants

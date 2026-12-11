@@ -6,12 +6,64 @@ Runs Kade on a laptop with [kind](https://kind.sigs.k8s.io). No GPU is needed: m
 - Reuses: kind, Argo CD, the agentgateway inference quickstart
 - Builds: `kind-config.yaml`, the bootstrap behind `just up` and `just down`
 
+## Status
+
+| Step | State |
+| --- | --- |
+| kind cluster, `just up`, `just down`, `just doctor` | Done |
+| Argo CD bootstrap and the `local` environment | Next |
+| Gateway, simulators, tenants, telemetry | Later M1 steps |
+
+## Requirements
+
+| Tool | Version | Notes |
+| --- | --- | --- |
+| Docker | Any recent | Docker Desktop, OrbStack or colima. Give it 8 GiB of memory or more. |
+| kind | `v0.33.0` | Pinned in [`kind-version`](kind-version). Other versions may work; `just doctor` warns. |
+| kubectl | Within one minor version of Kubernetes 1.37 | |
+| just | 1.59 or later | Runs the commands. |
+
+On macOS with Homebrew: `brew install kind kubectl just`.
+
+Measured so far: the empty cluster is ready in about one minute on a GitHub runner (2 vCPU, 7 GiB). Requirements for the full platform are added here once it runs. The CI job writes the start time to its run summary.
+
+## Commands
+
+```bash
+just doctor   # check tools, Docker and its memory
+just up       # create the cluster (safe to run again)
+just down     # delete the cluster
+```
+
+`just up` creates a cluster named `kade` and switches `kubectl` to the context `kind-kade`.
+
+## The cluster
+
+| Node | Label | Runs |
+| --- | --- | --- |
+| `kade-control-plane` | none | Kubernetes API server, etcd, scheduler |
+| `kade-worker` | `kade/pool=platform` | Gateway, endpoint picker, simulators, Argo CD, Alloy |
+| `kade-worker2` | `kade/pool=tenants` | Tenant workloads |
+
+The labels mirror the node pools in cloud mode, so the same `nodeSelector` works in both. They are labels, not taints: nothing stops a pod from landing on the wrong pool yet. Charts set `nodeSelector` when they are added.
+
+## Pins
+
+- kind version: [`kind-version`](kind-version), read by the justfile and by the CI job.
+- Node image: `kind_node_image` in the [justfile](../../justfile), by digest. It is the default image of the pinned kind release.
+
+Update both together. Take the image from the kind release notes for the new version.
+
 ## Done when
 
 - `just up` creates the cluster, bootstraps Argo CD and syncs the `local` environment in under 15 minutes on a clean machine.
 - `just down` removes everything.
 - The CI smoke test runs the same steps in GitHub Actions.
 
-## Requirements
+## Troubleshooting
 
-Document here, once measured: minimum CPU and memory for the platform alone, and with the OpenTelemetry Demo (M2).
+| Symptom | Cause and fix |
+| --- | --- |
+| `Docker is installed but not running` | Start Docker Desktop, OrbStack or colima, then run `just up` again. |
+| Pods fail with `too many open files` (Linux) | Raise inotify limits: `sudo sysctl fs.inotify.max_user_watches=524288 fs.inotify.max_user_instances=512`. |
+| `just up` hangs at `Waiting for control-plane` | Docker has too little memory or CPU. Raise the limits and run `just down && just up`. |
