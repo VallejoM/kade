@@ -14,5 +14,8 @@ spec:
             type: PathPrefix
             value: /v1
       backendRefs:
-        - name: kade-default
-          port: 8000
+        - group: inference.networking.k8s.io
+          kind: InferencePool
+          name: kade-default
+      timeouts:
+        request: 300s

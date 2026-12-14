@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/name: llm-d-inference-sim
     kade/model: kade-default
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       kade/model: kade-default
@@ -30,6 +30,15 @@ spec:
             - kade-default
             - --port
             - "8000"
+            - --mode
+            - random
+            # Fake latency and a small batch, so that requests queue and the endpoint picker has load to score.
+            - --time-to-first-token
+            - 200ms
+            - --inter-token-latency
+            - 20ms
+            - --max-num-seqs
+            - "4"
           ports:
             - name: http
               containerPort: 8000

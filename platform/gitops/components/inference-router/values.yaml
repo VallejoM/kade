@@ -1,0 +1,53 @@
+router:
+  modelServers:
+    type: vllm
+    matchLabels:
+      kade/model: kade-default
+    targetPorts:
+      - number: 8000
+
+  inferencePool:
+    # The gateway falls back to its own pick of a ready pod if the endpoint picker is down.
+    failureMode: FailOpen
+
+  epp:
+    image:
+      # renovate: datasource=docker depName=ghcr.io/llm-d/llm-d-router-endpoint-picker
+      tag: "v1.1.0@sha256:66cac0fba6de24a582e3cc8b1bd5d4b803da8dbfcb78aec08fb1192faff60940"
+      pullPolicy: IfNotPresent
+    flags:
+      # Level 4 logs the score of every endpoint and the one picked for each request.
+      v: 4
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+    nodeSelector:
+      kade/pool: platform
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop:
+          - ALL
+    podAnnotations:
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9090"
+      prometheus.io/path: /metrics
+
+  tracing:
+    enabled: true
+    # Same collector as the gateway (components/gateway/tracing.yaml). The ratio applies only to requests without a sampled parent.
+    otelExporterEndpoint: http://otlp.kade-observability.svc.cluster.local:4317
+
+  monitoring:
+    prometheus:
+      auth:
+        # Alloy (#14) scrapes by annotation without a token; true would also add a ClusterRole.
+        enabled: false
