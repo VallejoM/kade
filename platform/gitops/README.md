@@ -18,6 +18,11 @@ gitops/
     templates/apps/      one Application per component
       argocd.yaml          Argo CD manages itself
       gateway-api-crds.yaml  Gateway API (standard channel) and Inference Extension CRDs
+      agentgateway-crds.yaml agentgateway's own CRDs (AgentgatewayParameters, AgentgatewayPolicy, ...)
+      agentgateway.yaml      agentgateway control plane, values in components/agentgateway/
+      gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
+      inference-sim.yaml     one simulated model server behind the Gateway, from components/inference-sim/
+  components/            Helm values and plain manifests that the Applications above read
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
 ```
 
@@ -48,6 +53,13 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Upstream repositories as sources, pinned by tag | `gateway-api-crds` | No copy of about 1.2 MB of upstream YAML in this repository. Renovate's `argocd` manager updates Git tags, not commit SHAs. |
 | Separate Application, sync wave `-10` | `gateway-api-crds` | The CRDs are cluster-wide and shared by agentgateway, the endpoint picker and tenants; they must exist before any of them syncs and must not share a lifecycle with one of them. |
 | `prune: false`, no finalizer | `gateway-api-crds` | Deleting a CRD deletes every resource of that kind in the cluster. CRDs are removed by hand only. |
+| Sync waves `-10` CRDs, `-5` controller, `-3` Gateway, `0` workloads | `apps/` | The root waits for each wave to be Healthy. Gateway health is its `Programmed` condition (built into Argo CD), so the `gateway` Application turns Healthy only when the controller has deployed a working proxy. |
+| agentgateway charts and images from `ghcr.io/agentgateway` | `agentgateway*.yaml`, `components/agentgateway/values.yaml` | The release workflow pushes there, and digests can be read with anonymous pulls. The docs use `cr.agentgateway.dev`. Both images are pinned by index digest. The proxy image goes through `proxy.image.tag`, which the controller uses for every Gateway it deploys. |
+| Control plane and Gateway in `kade-gateway` | `agentgateway`, `gateway` | The namespace layout in [architecture.md](../../docs/architecture.md#cluster-layout). Separate Applications because the controller is a platform add-on and the Gateway is Kade configuration. |
+| `AgentgatewayParameters` with a `ClusterIP` Service | `components/gateway/` | kind has no load balancer, so a `LoadBalancer` Service never gets an address and the Gateway never becomes `Programmed`. `addresses[].routability: Cluster` would be the standard way, but it is experimental in Gateway API 1.7. |
+| `allowedRoutes` limited to listed namespaces | `components/gateway/gateway.yaml` | Only namespaces on the list can attach routes; tenants are added by the tenant chart (#11). |
+| Tracing policy to `otlp.kade-observability` | `components/gateway/tracing.yaml` | The gateway samples every request and exports OTLP gRPC. Alloy (#14) must serve that address; until then spans are dropped. Metrics need nothing: the proxy serves Prometheus on `:15020/metrics` with `prometheus.io/*` annotations. |
+| `inferenceExtension.enabled: true` | `components/agentgateway/values.yaml` | The controller watches `InferencePool` and calls the endpoint picker. Issue #9 adds the pool. |
 | `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
 | Dex and notifications off | `argocd-values.yaml` | No SSO in v1; alerts come from Grafana, not Argo CD. |
 | ApplicationSet controller on | `argocd-values.yaml` | Tenants are rendered by an ApplicationSet, one per file in `tenants/`. |

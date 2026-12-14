@@ -1,0 +1,24 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: agentgateway-crds
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+  # No resources-finalizer: deleting this Application must not delete the CRDs and every resource of those kinds.
+spec:
+  project: default
+  source:
+    # Keep in sync with the agentgateway Application and the image tags in components/agentgateway/values.yaml.
+    repoURL: ghcr.io/agentgateway/charts
+    chart: agentgateway-crds
+    targetRevision: v1.8.1
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kade-gateway
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

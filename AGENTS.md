@@ -14,7 +14,7 @@ Folders marked *planned* hold only a README until their milestone.
 | --- | --- |
 | `docs/` | Vision, architecture, ADRs, evaluation, observability, security, prior art |
 | `platform/local/` | kind configuration for local mode |
-| `platform/gitops/` | Argo CD bootstrap (`bootstrap/`) and the app-of-apps chart (`root/`, one Application per component in `root/templates/apps/`) |
+| `platform/gitops/` | Argo CD bootstrap (`bootstrap/`), the app-of-apps chart (`root/`, one Application per component in `root/templates/apps/`) and the values and manifests those Applications read (`components/`) |
 | `tenants/` | Tenant files, validated against `tenants/schema/tenant.schema.json` |
 | `evals/` | Incident label schema and examples |
 | `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
