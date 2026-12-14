@@ -14,7 +14,7 @@ Folders marked *planned* hold only a README until their milestone.
 | --- | --- |
 | `docs/` | Vision, architecture, ADRs, evaluation, observability, security, prior art |
 | `platform/local/` | kind configuration for local mode |
-| `platform/gitops/` | Argo CD bootstrap (`bootstrap/`) and one Application per component (`apps/`) |
+| `platform/gitops/` | Argo CD bootstrap (`bootstrap/`) and the app-of-apps chart (`root/`, one Application per component in `root/templates/apps/`) |
 | `tenants/` | Tenant files, validated against `tenants/schema/tenant.schema.json` |
 | `evals/` | Incident label schema and examples |
 | `chaos/scenarios/` | Incident scenarios with their expected root cause |
@@ -30,7 +30,8 @@ just            # list all commands
 just setup      # install pre-commit hooks
 just lint       # run every check CI runs
 just doctor     # check the tools local mode needs
-just up         # create the kind cluster, install Argo CD and sync apps/ from main
+just up         # create the kind cluster, install Argo CD, sync and wait until everything is Synced and Healthy
+                # KADE_REVISION=<branch or SHA> just up deploys that revision instead of main
 just down       # delete it
 ```
 
@@ -68,8 +69,8 @@ Never cut these to make a change smaller or faster:
 
 Traps that have already cost time. Add one here when you hit a new one.
 
-- **The cluster runs `main`, not your branch.** `root-local.yaml` and the `values` source of `apps/argocd.yaml` both point at `main`. To test a branch, change `targetRevision` in both, apply the root, and do not commit it. The `local-mode` CI job has the same limit: it does not deploy the PR's `apps/`.
-- **Helm 4 applies server-side.** After Argo CD adopts the release, `helm upgrade` conflicts with the `argocd-controller` field manager. `just argocd-reinstall` passes `--force-conflicts` only on Helm 4. Helm is not pinned, so the path depends on the installed version.
+- **Never write `main` in `root/templates/apps/`.** Every reference to this repository uses `{{ .Values.revision }}`. A hard-coded `main` makes the cluster and CI deploy `main` for that app, and `just argocd-wait` only checks the root's commit, so CI stays green.
+- **Helm 4 applies server-side.** After Argo CD adopts the release, `helm upgrade` conflicts with the `argocd-controller` field manager. `just argocd-reinstall` passes `--force-conflicts` only on Helm 4. CI pins Helm in `platform/local/helm-version`; `just doctor` warns if yours differs.
 - **An empty key in Helm values is null.** `redis:` with nothing under it drops all of the chart's defaults for that key. Delete the key or give it content.
 - **Run Helm only once.** After `just up` Argo CD owns its own resources; a second `helm upgrade` fights it. Use `just argocd-reinstall` only to repair.
 - **Argo CD polls Git every two to three minutes.** A merged change is not in the cluster at once.

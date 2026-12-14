@@ -22,7 +22,7 @@ Runs Kade on a laptop with [kind](https://kind.sigs.k8s.io). No GPU is needed: m
 | kind | `v0.33.0` | Pinned in [`kind-version`](kind-version). Other versions may work; `just doctor` warns. |
 | kubectl | Within one minor version of Kubernetes 1.37 | |
 | just | 1.59 or later | Runs the commands. |
-| helm | 3.x or 4.x | Installs Argo CD the first time. |
+| helm | `v4.3.3` | Pinned in [`helm-version`](helm-version). Installs Argo CD the first time and renders the root Application. Helm 3 may work; `just doctor` warns. |
 
 On macOS with Homebrew: `brew install kind kubectl just helm`.
 
@@ -32,11 +32,11 @@ Measured so far: the empty cluster is ready in about one minute on a GitHub runn
 
 ```bash
 just doctor   # check tools, Docker and its memory
-just up       # create the cluster, install Argo CD, apply the root Application (safe to run again)
+just up       # create the cluster, install Argo CD, apply the root, wait until everything is Synced and Healthy (safe to run again)
 just down     # delete the cluster
 ```
 
-`just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD and applies the root Application. See [platform/gitops](../gitops/README.md) for what happens next.
+`just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD, applies the root Application and waits up to 10 minutes for every Application to be Synced and Healthy. `KADE_REVISION=<branch, tag or SHA> just up` deploys that revision instead of `main`; it must be pushed to GitHub. See [platform/gitops](../gitops/README.md) for what happens next.
 
 ## The cluster
 
@@ -51,6 +51,7 @@ The labels mirror the node pools in cloud mode, so the same `nodeSelector` works
 ## Pins
 
 - kind version: [`kind-version`](kind-version), read by the justfile and by the CI job.
+- Helm version: [`helm-version`](helm-version), read by the justfile and by the CI job. Helm 3 and 4 differ in how they apply (see `argocd-reinstall`), so CI must run the version that laptops run.
 - Node image: `kind_node_image` in the [justfile](../../justfile), by digest. It is the default image of the pinned kind release.
 
 Update both together. Take the image from the kind release notes for the new version.

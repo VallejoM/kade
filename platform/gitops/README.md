@@ -11,20 +11,23 @@ Everything inside the cluster is deployed by Argo CD from this directory ([ADR-0
 ```text
 gitops/
   bootstrap/
-    argocd-values.yaml   Helm values for Argo CD, used by `just up` and by apps/argocd.yaml
-    root-local.yaml      root Application for the local environment; the only file applied by hand
-  apps/                  one Application per component; the root creates one child per file
-    argocd.yaml          Argo CD manages itself
-    gateway-api-crds.yaml  Gateway API (standard channel) and Inference Extension CRDs
+    argocd-values.yaml   Helm values for Argo CD, used by `just up` and by the argocd Application
+  root/                  Helm chart for the app-of-apps (ADR-0012)
+    values.yaml          environment, revision, bootstrap
+    templates/root.yaml  the root Application; rendered only by `just argocd-bootstrap`
+    templates/apps/      one Application per component
+      argocd.yaml          Argo CD manages itself
+      gateway-api-crds.yaml  Gateway API (standard channel) and Inference Extension CRDs
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
 ```
 
 ## How it starts
 
 1. `just up` creates the kind cluster.
-2. `just argocd-bootstrap` installs Argo CD with Helm, **only if it is not installed yet**, then applies `bootstrap/root-local.yaml`.
-3. The root Application syncs `apps/` from `main` and creates the child Applications.
+2. `just argocd-bootstrap` installs Argo CD with Helm, **only if it is not installed yet**, then renders `root/templates/root.yaml` with the revision in `KADE_REVISION` (default `main`) and applies it as `root-local`.
+3. The root Application renders the `root/` chart at that revision and creates the child Applications. Every child that reads this repository uses the same revision.
 4. The `argocd` child adopts the resources that Helm installed. From then on Argo CD upgrades itself from Git.
+5. `just argocd-wait` returns once every Application is Synced and Healthy. If the revision is a commit SHA, it also checks that the root synced that commit.
 
 Helm runs only once because two owners for the same resources fight: a second `helm upgrade` would overwrite whatever Argo CD synced from Git.
 
@@ -33,7 +36,9 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Setting | Where | Why |
 | --- | --- | --- |
 | No `resources-finalizer` | `root-local`, `argocd` | Deleting either Application must not delete the platform or Argo CD itself. Component Applications may use the finalizer. |
-| `prune: true`, `selfHeal: true` | `root-local` | Removing a file from `apps/` removes its Application; manual edits are reverted. |
+| `prune: true`, `selfHeal: true` | `root-local` | Removing a file from `root/templates/apps/` removes its Application; manual edits are reverted. |
+| Root as a Helm chart with `revision` and `environment` values | `root/` | One value sets the Git revision of every child, so CI deploys the pull request and a branch is tested without edits. Children must use `{{ .Values.revision }}`, never `main`. See [ADR-0012](../../docs/adr/0012-parametrised-root.md). |
+| `bootstrap: false` by default | `root/templates/root.yaml` | Argo CD renders the chart without the root, so the root does not manage itself. Only `just argocd-bootstrap` renders it. The file is not valid YAML and the YAML linters skip it. |
 | `prune: false` | `argocd` | A bad render must not delete Argo CD's own resources. Prune by hand after reading the diff. |
 | Multi-source with `ref: values` | `argocd` | The chart comes from the Helm repository and the values from this repository, without copying the chart. |
 | `releaseName: argocd` | `argocd` | Matches the Helm release from `just up`, so Argo CD adopts the same resources instead of creating a second set. |
@@ -53,8 +58,8 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Task | How |
 | --- | --- |
 | Open the UI | `kubectl port-forward -n argocd svc/argocd-server 8080:443`, user `admin`, password from `kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath='{.data.password}' \| base64 -d` |
-| Test a branch before merging | Set `targetRevision` to the branch in `root-local.yaml` and in the `values` source of `apps/argocd.yaml`, apply the root, and do not commit the change. |
-| Upgrade Argo CD | Change the chart version in `apps/argocd.yaml` and `argocd_chart_version` in the justfile together. Renovate groups both. |
+| Test a branch before merging | Push it, then `KADE_REVISION=<branch> just argocd-bootstrap` on a running cluster, or `KADE_REVISION=<branch> just up`. Run `just argocd-bootstrap` without it to go back to `main`. |
+| Upgrade Argo CD | Change the chart version in `root/templates/apps/argocd.yaml` and `argocd_chart_version` in the justfile together. Renovate groups both. |
 | Argo CD broke itself (for example a bad image tag) | `just argocd-reinstall` runs Helm directly and bypasses Git. With Helm 4 it passes `--force-conflicts`: Helm applies server-side, Argo CD's `argocd-controller` field manager already owns those fields, and in a repair Helm must take them. Fix the values in Git afterwards, or the next sync repeats the problem. |
 
 ## Known behaviour

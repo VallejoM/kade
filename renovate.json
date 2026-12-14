@@ -62,6 +62,18 @@
     },
     {
       "customType": "regex",
+      "description": "Helm version read by the justfile and CI",
+      "managerFilePatterns": [
+        "/^platform/local/helm-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "helm/helm"
+    },
+    {
+      "customType": "regex",
       "description": "kind node image, pinned by digest in the justfile",
       "managerFilePatterns": [
         "/^justfile$/"
@@ -109,7 +121,7 @@
   ],
   "argocd": {
     "managerFilePatterns": [
-      "/^platform/gitops/apps/.+\\.ya?ml$/"
+      "/^platform/gitops/root/templates/apps/.+\\.ya?ml$/"
     ]
   }
 }

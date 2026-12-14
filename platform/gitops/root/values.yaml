@@ -1,0 +1,6 @@
+# Environment name: `local` (kind) or `cloud` (EKS, M3).
+environment: local
+# Git revision of this repository that every Application deploys: a branch, tag or commit SHA.
+revision: main
+# Set only by `just argocd-bootstrap` to render the root Application itself.
+bootstrap: false

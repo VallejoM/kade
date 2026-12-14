@@ -7,8 +7,14 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 kind_version := trim(read("platform/local/kind-version"))
 kind_node_image := "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 cluster := "kade"
+helm_version := trim(read("platform/local/helm-version"))
 
-# Keep in sync with platform/gitops/apps/argocd.yaml.
+# Git revision that Argo CD deploys: a branch, tag or commit SHA that exists on GitHub.
+revision := env("KADE_REVISION", "main")
+environment := "local"
+root := "root-" + environment
+
+# Keep in sync with platform/gitops/root/templates/apps/argocd.yaml.
 argocd_chart_repo := "https://argoproj.github.io/argo-helm"
 argocd_chart_version := "10.20.9"
 argocd_values := "platform/gitops/bootstrap/argocd-values.yaml"
@@ -49,13 +55,17 @@ doctor:
     if [ "$installed" != "{{ kind_version }}" ]; then
       echo "warning: kind $installed is installed, Kade is tested with {{ kind_version }}"
     fi
+    helm_installed=$(helm version --template '{{{{ .Version }}')
+    if [ "$helm_installed" != "{{ helm_version }}" ]; then
+      echo "warning: helm $helm_installed is installed, Kade is tested with {{ helm_version }}"
+    fi
     mem_gib=$(( $(docker info --format '{{{{.MemTotal}}') / 1024 / 1024 / 1024 ))
     if [ "$mem_gib" -lt 8 ]; then
       echo "warning: Docker has ${mem_gib} GiB of memory; 8 GiB or more is recommended"
     fi
-    echo "ok: docker (${mem_gib} GiB), kind $installed, kubectl $(kubectl version --client -o json | sed -n 's/.*"gitVersion": "\(v[^"]*\)".*/\1/p' | head -1)"
+    echo "ok: docker (${mem_gib} GiB), kind $installed, helm $helm_installed, kubectl $(kubectl version --client -o json | sed -n 's/.*"gitVersion": "\(v[^"]*\)".*/\1/p' | head -1)"
 
-# Local mode: create the kind cluster, install Argo CD and sync the local environment
+# Local mode: create the kind cluster, install Argo CD and wait until the local environment is synced
 up: doctor
     #!/usr/bin/env bash
     set -euo pipefail
@@ -68,6 +78,7 @@ up: doctor
     kubectl wait --for=condition=Ready nodes --all --timeout=180s
     kubectl get nodes -L kade/pool
     just argocd-bootstrap
+    just argocd-wait
 
 # Install Argo CD once and apply the root Application. Safe to run again.
 argocd-bootstrap:
@@ -80,10 +91,37 @@ argocd-bootstrap:
       just argocd-reinstall
     fi
     kubectl wait --for=condition=Established crd/applications.argoproj.io --timeout=60s
-    kubectl apply -f platform/gitops/bootstrap/root-local.yaml
-    echo "Root Application applied. Watch it with: kubectl get applications -n argocd -w"
+    helm template root platform/gitops/root \
+      --set bootstrap=true --set environment={{ environment }} --set-string revision="{{ revision }}" \
+      --show-only templates/root.yaml | kubectl apply -f -
+    echo "Root Application applied at revision {{ revision }}. Watch it with: kubectl get applications -n argocd -w"
     echo "UI: kubectl port-forward -n argocd svc/argocd-server 8080:443"
     echo "Admin password: kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
+
+# Wait until every Application is Synced and Healthy, and the root is at the requested commit
+argocd-wait timeout="600":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    deadline=$(( SECONDS + {{ timeout }} ))
+    want=""
+    if [[ "{{ revision }}" =~ ^[0-9a-f]{40}$ ]]; then want="{{ revision }}"; fi
+    while true; do
+      apps=$(kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
+      pending=$(awk 'NF && ($2 != "Synced" || $3 != "Healthy")' <<<"$apps")
+      root=$(kubectl get application {{ root }} -n argocd -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
+      if [ -n "$apps" ] && [ -z "$pending" ] && { [ -z "$want" ] || [ "$root" = "$want" ]; }; then
+        echo "$apps"
+        echo "{{ root }} is at ${root}"
+        exit 0
+      fi
+      if [ "$SECONDS" -ge "$deadline" ]; then
+        echo "Timed out after {{ timeout }}s. {{ root }} is at '${root}', expected '${want:-any}'. Not Synced and Healthy:"
+        echo "${pending:-none}"
+        kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.metadata.name}: {.status.conditions}{"\n"}{end}'
+        exit 1
+      fi
+      sleep 10
+    done
 
 # Install or repair Argo CD with Helm, bypassing Git. Use when Argo CD cannot fix itself.
 argocd-reinstall:
