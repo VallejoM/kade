@@ -47,6 +47,12 @@ The remaining platform commands (`just cloud-up`, `just chaos`, `just eval`) are
 8. **Commits.** Conventional Commits, signed off (`git commit -s`).
 9. **Writing style.** English, plain, short sentences, no marketing language.
 
+## Branches and pull requests
+
+- Name branches `<type>/<short-description>`, where the type is a Conventional Commits type: `feat/argocd-bootstrap`, `fix/kind-port-clash`, `docs/adr-0012`. The milestone lives in the issue, not in the branch name. The `branch-names` ruleset rejects other names.
+- One issue, one branch, one pull request. The pull request title is a Conventional Commit: with squash merge it becomes the commit on `main`.
+- `main` only changes through pull requests that pass the required checks. The rulesets are kept in [.github/rulesets/](.github/rulesets/).
+
 ## Definition of done for a task
 
 - The change works in local mode (and in cloud mode if it is cloud-specific).

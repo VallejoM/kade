@@ -33,10 +33,10 @@ just lint
 ## Workflow
 
 1. Pick or open an issue. Comment that you are working on it.
-2. Create a branch from `main`.
+2. Create a branch from `main` named `<type>/<short-description>`, for example `feat/argocd-bootstrap`. The type is a Conventional Commits type.
 3. Make small, focused commits using [Conventional Commits](https://www.conventionalcommits.org): `feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`, `ci:`. The release notes are generated from them.
 4. Sign off every commit to certify the [Developer Certificate of Origin](https://developercertificate.org): `git commit -s`.
-5. Open a pull request using the template. CI must be green.
+5. Open a pull request using the template. Its title must follow Conventional Commits, because it becomes the squash commit on `main`. CI, the title check and the [DCO](https://github.com/apps/dco) check must be green.
 
 ## Releases
 

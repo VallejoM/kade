@@ -32,7 +32,7 @@ Kade's rule: **reuse an existing open-source project for every capability where 
 | Infrastructure as code | [Terraform](https://www.terraform.io) | Standard for AWS; maintainer's daily tool | OpenTofu, CDK | [ADR-0011](adr/0011-delivery.md) |
 | Secrets | [External Secrets Operator](https://external-secrets.io) with AWS Secrets Manager | No secrets in Git, same interface in every environment | Sealed Secrets, SOPS | [ADR-0011](adr/0011-delivery.md) |
 | Python tooling | [uv](https://docs.astral.sh/uv/), [Ruff](https://docs.astral.sh/ruff/), [ty](https://docs.astral.sh/ty/), pytest | Current community default for new Python projects | Poetry, mypy, Pyright | [ADR-0011](adr/0011-delivery.md) |
-| Repository hygiene | pre-commit, [Renovate](https://docs.renovatebot.com), [release-please](https://github.com/googleapis/release-please), [OpenSSF Scorecard](https://scorecard.dev), [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://docs.zizmor.sh) | Automated updates, changelog and security posture | Dependabot | [ADR-0011](adr/0011-delivery.md) |
+| Repository hygiene | pre-commit, [Renovate](https://docs.renovatebot.com), [release-please](https://github.com/googleapis/release-please), [OpenSSF Scorecard](https://scorecard.dev), [actionlint](https://github.com/rhysd/actionlint), [zizmor](https://docs.zizmor.sh), [action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request), [DCO app](https://github.com/apps/dco) | Automated updates, changelog and security posture | Dependabot | [ADR-0011](adr/0011-delivery.md) |
 
 ## Reference implementations to start from
 
