@@ -39,7 +39,7 @@ Schema:
 | `budget.externalTokensPerMonth` | Input plus output tokens per month to `kade-eu` and `kade-judge`, failover from `kade-default` included. `0` means no external traffic. There is no "unlimited" value. | Global rate limit, `unit: Tokens` |
 | `budget.alertAtPercent` | Alert thresholds on the token budget | Alerts on gateway token metrics |
 
-EUR per tenant is computed in telemetry from `gen_ai.client.token.usage` and a versioned price table per alias, and shown on the dashboard (#15). The initial numbers come from the old EUR values: for `shop` and `sre`, at the [list price of Mistral Medium 3.5](https://docs.mistral.ai/models/pricing) (USD 1.50 input and 7.50 output per million tokens, about USD 3 per million at three input tokens per output token), rounded down. A cheaper EU model only makes them more conservative. For `evals`, the number is a placeholder until the judge model is chosen.
+EUR per tenant is computed in telemetry from `gen_ai.client.token.usage` and a versioned price table per alias, and shown on the dashboard (#15). The initial numbers come from the old EUR values: for `shop` and `sre`, at the [list price of Mistral Medium 3.5](https://docs.mistral.ai/inference/pricing) (USD 1.50 input and 7.50 output per million tokens, about USD 3 per million at three input tokens per output token), rounded down. A cheaper EU model only makes them more conservative. For `evals`, the number is a placeholder until the judge model is chosen.
 
 ### Consequences
 

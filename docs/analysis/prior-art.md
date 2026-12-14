@@ -13,7 +13,7 @@ Kade reuses much and claims little. This page lists related projects and researc
 | [AI on EKS](https://github.com/awslabs/ai-on-eks) (AWS Labs) | Blueprints for AI/ML infrastructure on EKS, including Karpenter GPU NodePools and inference charts | Reused for the cloud infrastructure. |
 | [llm-d](https://llm-d.ai) | Kubernetes-native distributed inference with well-lit paths and an inference scheduler | Router and defaults reused; disaggregation out of scope. |
 | [vLLM production-stack](https://github.com/vllm-project/production-stack) | Reference stack for vLLM on Kubernetes with its own router and dashboards | Alternative considered in ADR-0004; dashboards are a reference. |
-| Grafana dashboard [25620](https://grafana.com/grafana/dashboards/25620-llm-simulation-vllm-serving-overview/) and its simulation rig | A simulated vLLM fleet with GPU and LLM observability, no GPU needed | Close to Kade's local mode; dashboards reused as a starting point. |
+| Grafana dashboard [25620](https://grafana.com/grafana/dashboards/25620-vllm-serving-overview-tested-gpu-free/) and its simulation rig | A simulated vLLM fleet with GPU and LLM observability, no GPU needed | Close to Kade's local mode; dashboards reused as a starting point. |
 | [chatwoot/faultline](https://github.com/chatwoot/faultline) | Open-source AI agent for infrastructure debugging | Another AI SRE agent; candidate for a later comparison. |
 | Commercial AI SRE assistants (for example in Grafana Cloud, Datadog) | Managed investigation agents | Out of scope; Kade's method could evaluate them in principle. |
 
