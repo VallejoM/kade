@@ -1,0 +1,22 @@
+# expect: 'manifest' is a required property
+apiVersion: kade/v1alpha1
+kind: Scenario
+metadata:
+  name: platform-vllm-pod-kill
+spec:
+  layer: inference
+  description: Kill the vLLM pod that serves kade-default.
+  preconditions:
+    - vLLM serves kade-default
+  label:
+    expected:
+      component: vllm
+      cause_class: pod_terminated
+      evidence:
+        - {type: k8s_event, match: "namespace=kade-inference, reason=Killing, kind=Pod", description: Pod killed}
+    severity: high
+  inject:
+    injector: chaos-mesh
+    flag: {name: paymentFailure, variant: "100%"}
+  wait: {alert: KadeDefaultModelFailover, timeoutSeconds: 600}
+  cleanup: [Delete the PodChaos object]

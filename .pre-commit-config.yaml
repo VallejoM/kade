@@ -39,6 +39,20 @@ repos:
         name: Validate example incident records
         files: ^evals/examples/.+\.json$
         args: [--schemafile, evals/schema/incident.schema.json]
+      - id: check-jsonschema
+        name: Validate chaos scenarios
+        files: ^chaos/scenarios/.+\.yaml$
+        args: [--schemafile, chaos/schema/scenario.schema.json]
+
+  - repo: local
+    hooks:
+      - id: schemas-reject-invalid-fixtures
+        name: Check that schemas reject invalid fixtures
+        language: python
+        entry: python tests/schemas/check_invalid.py
+        files: ^(tests/schemas/|tenants/schema/|evals/schema/|chaos/schema/)
+        pass_filenames: false
+        additional_dependencies: [check-jsonschema==0.40.0]
 
   # Semantic checks for workflows, including shellcheck on `run:` steps
   - repo: https://github.com/Mateusz-Grzelinski/actionlint-py

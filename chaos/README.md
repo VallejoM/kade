@@ -34,6 +34,8 @@ spec:
 
 Example: [`scenarios/platform-vllm-pod-kill.yaml`](scenarios/platform-vllm-pod-kill.yaml).
 
+Scenario files are validated against [`schema/scenario.schema.json`](schema/scenario.schema.json) in pre-commit. `spec.label` reuses the `$defs` of the [incident schema](../evals/schema/incident.schema.json), so a scenario cannot declare a label that the incident record would reject. Each injector requires its own field: `manifest` for `chaos-mesh`, `flag` for `flagd`, `script` for `script`.
+
 ## Runner steps
 
 1. Check preconditions.

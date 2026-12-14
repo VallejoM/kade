@@ -62,6 +62,7 @@ kade/
   evals/                 eval harness, incident label schema, reports
   dashboards/            Grafana dashboards as code
   knowledge/             runbooks and reviewed postmortems indexed by knowledge-mcp
+  tests/                 checks that do not belong to one component, such as invalid schema fixtures
 ```
 
 ## Documentation

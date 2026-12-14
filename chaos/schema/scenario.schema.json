@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "No $id: relative $refs to the incident schema must resolve against this file's path, not against a URL that cannot be fetched.",
+  "title": "Kade chaos scenario",
+  "description": "One injectable incident and its label. The runner copies spec.label into a new incident record before injection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["apiVersion", "kind", "metadata", "spec"],
+  "properties": {
+    "apiVersion": { "const": "kade/v1alpha1" },
+    "kind": { "const": "Scenario" },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "../../evals/schema/incident.schema.json#/$defs/scenarioId" }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["layer", "description", "preconditions", "label", "inject", "wait", "cleanup"],
+      "properties": {
+        "layer": { "enum": ["inference", "gateway", "infrastructure", "shop", "security"] },
+        "description": { "type": "string", "minLength": 1 },
+        "preconditions": { "$ref": "#/$defs/steps" },
+        "label": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expected", "severity"],
+          "properties": {
+            "expected": { "$ref": "../../evals/schema/incident.schema.json#/$defs/expected" },
+            "severity": { "$ref": "../../evals/schema/incident.schema.json#/$defs/severity" }
+          }
+        },
+        "inject": { "$ref": "#/$defs/inject" },
+        "wait": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["alert", "timeoutSeconds"],
+          "properties": {
+            "alert": { "type": "string", "pattern": "^[A-Z][A-Za-z0-9]+$" },
+            "timeoutSeconds": { "type": "integer", "minimum": 60, "maximum": 3600 }
+          }
+        },
+        "cleanup": { "$ref": "#/$defs/steps" }
+      }
+    }
+  },
+  "$defs": {
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "inject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["injector"],
+      "properties": {
+        "injector": { "$ref": "../../evals/schema/incident.schema.json#/$defs/injector" },
+        "manifest": {
+          "description": "Chaos Mesh fault object, applied as is.",
+          "type": "object",
+          "required": ["apiVersion", "kind", "metadata", "spec"],
+          "properties": {
+            "apiVersion": { "type": "string", "pattern": "^chaos-mesh\\.org/" }
+          }
+        },
+        "flag": {
+          "description": "flagd feature flag of the OpenTelemetry Demo and the variant that injects the fault.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "variant"],
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "variant": { "type": "string", "minLength": 1 }
+          }
+        },
+        "script": {
+          "description": "Path of the injection script, relative to the repository root.",
+          "type": "string",
+          "pattern": "^chaos/scripts/[a-z0-9-]+\\.(sh|py)$"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "injector": { "const": "chaos-mesh" } } },
+          "then": { "required": ["manifest"], "not": { "anyOf": [{ "required": ["flag"] }, { "required": ["script"] }] } }
+        },
+        {
+          "if": { "properties": { "injector": { "const": "flagd" } } },
+          "then": { "required": ["flag"], "not": { "anyOf": [{ "required": ["manifest"] }, { "required": ["script"] }] } }
+        },
+        {
+          "if": { "properties": { "injector": { "const": "script" } } },
+          "then": { "required": ["script"], "not": { "anyOf": [{ "required": ["manifest"] }, { "required": ["flag"] }] } }
+        }
+      ]
+    }
+  }
+}

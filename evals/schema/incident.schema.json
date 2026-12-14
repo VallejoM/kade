@@ -14,9 +14,9 @@
       "required": ["incident_id", "scenario_id", "injected_at", "injector", "target", "expected", "severity"],
       "properties": {
         "incident_id": { "type": "string", "pattern": "^inc-[0-9a-z]{8,}$" },
-        "scenario_id": { "type": "string", "pattern": "^[a-z]+-[a-z0-9-]+$" },
+        "scenario_id": { "$ref": "#/$defs/scenarioId" },
         "injected_at": { "type": "string", "format": "date-time" },
-        "injector": { "enum": ["chaos-mesh", "flagd", "script"] },
+        "injector": { "$ref": "#/$defs/injector" },
         "target": {
           "type": "object",
           "additionalProperties": false,
@@ -27,21 +27,8 @@
             "name": { "type": "string" }
           }
         },
-        "expected": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["component", "cause_class", "evidence"],
-          "properties": {
-            "component": { "type": "string" },
-            "cause_class": { "type": "string" },
-            "evidence": {
-              "type": "array",
-              "minItems": 1,
-              "items": { "$ref": "#/$defs/expectedEvidence" }
-            }
-          }
-        },
-        "severity": { "enum": ["low", "medium", "high"] },
+        "expected": { "$ref": "#/$defs/expected" },
+        "severity": { "$ref": "#/$defs/severity" },
         "notes": { "type": "string" }
       }
     },
@@ -113,6 +100,24 @@
     }
   },
   "$defs": {
+    "scenarioId": { "type": "string", "pattern": "^[a-z]+-[a-z0-9-]+$" },
+    "injector": { "enum": ["chaos-mesh", "flagd", "script"] },
+    "severity": { "enum": ["low", "medium", "high"] },
+    "expected": {
+      "description": "What a correct investigation concludes. chaos/schema/scenario.schema.json reuses it, so a scenario can only declare a label that the incident record accepts.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["component", "cause_class", "evidence"],
+      "properties": {
+        "component": { "type": "string" },
+        "cause_class": { "type": "string" },
+        "evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/expectedEvidence" }
+        }
+      }
+    },
     "evidenceType": {
       "enum": ["metric", "log", "trace", "k8s_event", "argocd_event", "gateway_span", "quality_check", "runbook"]
     },

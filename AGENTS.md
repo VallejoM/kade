@@ -17,7 +17,8 @@ Folders marked *planned* hold only a README until their milestone.
 | `platform/gitops/` | Argo CD bootstrap (`bootstrap/`) and the app-of-apps chart (`root/`, one Application per component in `root/templates/apps/`) |
 | `tenants/` | Tenant files, validated against `tenants/schema/tenant.schema.json` |
 | `evals/` | Incident label schema and examples |
-| `chaos/scenarios/` | Incident scenarios with their expected root cause |
+| `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
+| `tests/schemas/` | Invalid fixtures that each schema must reject |
 | `platform/charts/tenant/` | *Planned, M1:* chart that renders a tenant file into platform resources |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
 | `workloads/` | *Planned, M2 to M5:* shop values, `triage-agent`, `knowledge-mcp`, load profiles |

@@ -1,0 +1,14 @@
+# expect: 'limits' is a required property
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: example
+spec:
+  owner: example-team
+  purpose: A tenant without rate limits would be an unbounded noisy neighbour
+  priority: batch
+  models:
+    allowed: [kade-default]
+    default: kade-default
+  budget:
+    monthlyEUR: 0

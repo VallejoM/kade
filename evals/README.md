@@ -17,7 +17,7 @@ Every incident is one JSON document that follows [`schema/incident.schema.json`]
 | `verdict` | Agent | When the investigation ends |
 | `scores` | Scorer | After the verdict |
 
-An illustrative record is in [`examples/platform-vllm-pod-kill.json`](examples/platform-vllm-pod-kill.json); its values are made up to show the format. Example records are validated in pre-commit.
+An illustrative record is in [`examples/platform-vllm-pod-kill.json`](examples/platform-vllm-pod-kill.json); its values are made up to show the format. Example records are validated in pre-commit, and the invalid fixtures in [`tests/schemas/`](../tests/schemas/README.md) check that the schema rejects what it should.
 
 ## Planned layout
 
