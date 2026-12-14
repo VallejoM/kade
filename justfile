@@ -87,10 +87,18 @@ argocd-bootstrap:
 
 # Install or repair Argo CD with Helm, bypassing Git. Use when Argo CD cannot fix itself.
 argocd-reinstall:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    force=""
+    # Helm 4 applies server-side and conflicts with the fields Argo CD manages; here Helm must win.
+    if helm version --template '{{{{ .Version }}' | grep -q '^v4'; then
+      force="--force-conflicts"
+    fi
     helm upgrade --install argocd argo-cd \
       --repo "{{ argocd_chart_repo }}" --version "{{ argocd_chart_version }}" \
       --namespace argocd --create-namespace \
       --values "{{ argocd_values }}" \
+      $force \
       --wait --timeout 5m
 
 # Local mode: delete the kind cluster

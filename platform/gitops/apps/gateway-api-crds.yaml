@@ -1,0 +1,28 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-api-crds
+  namespace: argocd
+  annotations:
+    # Before any Application that creates Gateway API or InferencePool resources.
+    argocd.argoproj.io/sync-wave: "-10"
+  # No resources-finalizer: deleting this Application must not delete the CRDs and every resource of those kinds.
+spec:
+  project: default
+  sources:
+    # Keep both versions within the range that agentgateway supports.
+    - repoURL: https://github.com/kubernetes-sigs/gateway-api.git
+      targetRevision: v1.7.0
+      path: config/crd/standard
+    - repoURL: https://github.com/kubernetes-sigs/gateway-api-inference-extension.git
+      targetRevision: v1.6.2
+      path: config/crd/bases
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: false
+      selfHeal: true
+    syncOptions:
+      # The HTTPRoute CRD exceeds the 256 KiB annotation limit of client-side apply.
+      - ServerSideApply=true
