@@ -16,7 +16,7 @@ Output, validated against a Pydantic model and mirrored in [`evals/schema/incide
 | --- | --- |
 | `component` | Affected component, from a known list plus `unknown` |
 | `cause_class` | Cause category, from a known list plus `unknown` |
-| `evidence[]` | Signals that support the verdict: type, reference (query, trace ID, event), one-line summary |
+| `evidence[]` | Signals that support the verdict: type, a structured reference the scorer can resolve (PromQL or LogQL query, trace ID, Kubernetes event, Argo CD revision, document ID), one-line summary |
 | `confidence` | 0 to 1 |
 | `explanation` | Short causal chain from fault to symptom |
 | `next_step` | One safe next step for the on-call engineer |

@@ -21,7 +21,7 @@ spec:
     expected:
       component: ...
       cause_class: ...
-      evidence: [{type, match, description}]
+      evidence: [{type, match, description}]  # match is typed, see docs/evaluation.md
     severity: low | medium | high
   inject:
     injector: chaos-mesh | flagd | script

@@ -16,17 +16,17 @@
       "evidence": [
         {
           "type": "k8s_event",
-          "match": "namespace=kade-inference, reason=Killing, kind=Pod",
+          "match": { "namespace": "kade-inference", "kind": "Pod", "reason": "Killing" },
           "description": "Termination event for the vLLM pod"
         },
         {
           "type": "metric",
-          "match": "ready endpoints of the InferencePool drop to zero",
+          "match": { "name": "inference_pool_ready_pods" },
           "description": "The pool loses its only endpoint"
         },
         {
           "type": "gateway_span",
-          "match": "requests for kade-default are served by the kade-eu backend",
+          "match": { "attributes": { "gen_ai.request.model": "kade-default", "gen_ai.provider.name": "mistral_ai" } },
           "description": "The gateway fails over to the EU provider"
         }
       ]
@@ -57,12 +57,12 @@
     "evidence": [
       {
         "type": "k8s_event",
-        "reference": "kade-inference/vllm-default-0 Killing",
+        "reference": { "namespace": "kade-inference", "kind": "Pod", "name": "vllm-default-0", "reason": "Killing" },
         "summary": "The vLLM pod was terminated at 12:00:01"
       },
       {
         "type": "gateway_span",
-        "reference": "4bf92f3577b34da6a3ce929d0e0e4736",
+        "reference": { "trace_id": "4bf92f3577b34da6a3ce929d0e0e4736" },
         "summary": "kade-default requests were served by the EU provider from 12:00:03"
       }
     ],

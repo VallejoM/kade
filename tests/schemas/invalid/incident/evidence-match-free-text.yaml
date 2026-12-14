@@ -1,0 +1,14 @@
+# expect: is not of type 'object'
+schema_version: "1"
+label:
+  incident_id: inc-0000example
+  scenario_id: platform-vllm-pod-kill
+  injected_at: "2027-01-01T12:00:00Z"
+  injector: chaos-mesh
+  target: {namespace: kade-inference, kind: Pod, name: vllm-default-0}
+  severity: high
+  expected:
+    component: vllm
+    cause_class: pod_terminated
+    evidence:
+      - {type: metric, match: "ready endpoints of the InferencePool drop to zero", description: Pool empty}

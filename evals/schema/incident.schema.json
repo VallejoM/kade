@@ -69,8 +69,8 @@
             "knowledge_enabled": { "type": "boolean" }
           }
         },
-        "component": { "type": "string" },
-        "cause_class": { "type": "string" },
+        "component": { "anyOf": [{ "$ref": "#/$defs/component" }, { "const": "unknown" }] },
+        "cause_class": { "anyOf": [{ "$ref": "#/$defs/causeClass" }, { "const": "unknown" }] },
         "evidence": {
           "type": "array",
           "items": { "$ref": "#/$defs/citedEvidence" }
@@ -109,14 +109,29 @@
       "additionalProperties": false,
       "required": ["component", "cause_class", "evidence"],
       "properties": {
-        "component": { "type": "string" },
-        "cause_class": { "type": "string" },
+        "component": { "$ref": "#/$defs/component" },
+        "cause_class": { "$ref": "#/$defs/causeClass" },
         "evidence": {
           "type": "array",
           "minItems": 1,
           "items": { "$ref": "#/$defs/expectedEvidence" }
         }
       }
+    },
+    "component": {
+      "description": "Closed list, so that the scorer compares values instead of interpreting text. Add a value together with the scenario that needs it.",
+      "enum": [
+        "vllm", "gpu-node", "endpoint-picker", "gateway-policy", "gateway-config", "external-provider",
+        "payment", "kafka", "shop-llm", "product-reviews"
+      ]
+    },
+    "causeClass": {
+      "description": "Closed list, so that the scorer compares values instead of interpreting text. Add a value together with the scenario that needs it.",
+      "enum": [
+        "pod_terminated", "spot_interruption", "capacity_saturation", "upstream_degraded", "budget_exhausted",
+        "misconfiguration", "dependency_down", "application_error", "queue_backlog", "upstream_rate_limit",
+        "quality_regression"
+      ]
     },
     "evidenceType": {
       "enum": ["metric", "log", "trace", "k8s_event", "argocd_event", "gateway_span", "quality_check", "runbook"]
@@ -127,9 +142,19 @@
       "required": ["type", "match", "description"],
       "properties": {
         "type": { "$ref": "#/$defs/evidenceType" },
-        "match": { "type": "string", "description": "What the scorer looks for in the verdict's evidence." },
+        "match": { "type": "object", "description": "Fields the scorer compares with the cited evidence. The shape depends on type." },
         "description": { "type": "string" }
-      }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "metric" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_metric" } } } },
+        { "if": { "properties": { "type": { "const": "log" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_log" } } } },
+        { "if": { "properties": { "type": { "const": "trace" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_trace" } } } },
+        { "if": { "properties": { "type": { "const": "k8s_event" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_k8s_event" } } } },
+        { "if": { "properties": { "type": { "const": "argocd_event" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_argocd_event" } } } },
+        { "if": { "properties": { "type": { "const": "gateway_span" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_gateway_span" } } } },
+        { "if": { "properties": { "type": { "const": "quality_check" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_quality_check" } } } },
+        { "if": { "properties": { "type": { "const": "runbook" } } }, "then": { "properties": { "match": { "$ref": "#/$defs/match_runbook" } } } }
+      ]
     },
     "citedEvidence": {
       "type": "object",
@@ -137,8 +162,130 @@
       "required": ["type", "reference", "summary"],
       "properties": {
         "type": { "$ref": "#/$defs/evidenceType" },
-        "reference": { "type": "string", "description": "Query, trace ID, event reference or document ID." },
+        "reference": { "type": "object", "description": "What the scorer resolves against stored telemetry. The shape depends on type." },
         "summary": { "type": "string" }
+      },
+      "allOf": [
+        { "if": { "properties": { "type": { "const": "metric" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_query" } } } },
+        { "if": { "properties": { "type": { "const": "log" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_query" } } } },
+        { "if": { "properties": { "type": { "const": "trace" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_trace" } } } },
+        { "if": { "properties": { "type": { "const": "k8s_event" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_k8s_event" } } } },
+        { "if": { "properties": { "type": { "const": "argocd_event" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_argocd_event" } } } },
+        { "if": { "properties": { "type": { "const": "gateway_span" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/reference_trace" } } } },
+        { "if": { "properties": { "type": { "const": "quality_check" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/match_quality_check" } } } },
+        { "if": { "properties": { "type": { "const": "runbook" } } }, "then": { "properties": { "reference": { "$ref": "#/$defs/match_runbook" } } } }
+      ]
+    },
+    "name": { "type": "string", "minLength": 1 },
+    "attributes": {
+      "description": "Span attributes that must all be present with these exact values.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_.]*$" },
+      "additionalProperties": { "type": ["string", "number", "boolean"] }
+    },
+    "match_metric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "pattern": "^[a-zA-Z_:][a-zA-Z0-9_:]*$" }
+      }
+    },
+    "match_log": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "pattern"],
+      "properties": {
+        "service": { "$ref": "#/$defs/name" },
+        "pattern": { "type": "string", "format": "regex", "minLength": 1 }
+      }
+    },
+    "match_trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["service", "attributes"],
+      "properties": {
+        "service": { "$ref": "#/$defs/name" },
+        "attributes": { "$ref": "#/$defs/attributes" }
+      }
+    },
+    "match_gateway_span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["attributes"],
+      "properties": {
+        "attributes": { "$ref": "#/$defs/attributes" }
+      }
+    },
+    "match_k8s_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace", "kind", "reason"],
+      "properties": {
+        "namespace": { "$ref": "#/$defs/name" },
+        "kind": { "$ref": "#/$defs/name" },
+        "reason": { "$ref": "#/$defs/name" }
+      }
+    },
+    "match_argocd_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["application"],
+      "properties": {
+        "application": { "$ref": "#/$defs/name" }
+      }
+    },
+    "match_quality_check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["check"],
+      "properties": {
+        "check": { "$ref": "#/$defs/name" }
+      }
+    },
+    "match_runbook": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id"],
+      "properties": {
+        "document_id": { "$ref": "#/$defs/name" }
+      }
+    },
+    "reference_query": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["query"],
+      "properties": {
+        "query": { "type": "string", "minLength": 1, "description": "PromQL for metrics, LogQL for logs." }
+      }
+    },
+    "reference_trace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["trace_id"],
+      "properties": {
+        "trace_id": { "type": "string", "pattern": "^[0-9a-f]{32}$" }
+      }
+    },
+    "reference_k8s_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["namespace", "kind", "name", "reason"],
+      "properties": {
+        "namespace": { "$ref": "#/$defs/name" },
+        "kind": { "$ref": "#/$defs/name" },
+        "name": { "$ref": "#/$defs/name" },
+        "reason": { "$ref": "#/$defs/name" }
+      }
+    },
+    "reference_argocd_event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["application", "revision"],
+      "properties": {
+        "application": { "$ref": "#/$defs/name" },
+        "revision": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" }
       }
     }
   }

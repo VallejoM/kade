@@ -23,3 +23,4 @@ Rules:
 | [0010](0010-knowledge-service.md) | Read-only MCP servers for tools; `knowledge-mcp` over PostgreSQL and pgvector | accepted |
 | [0011](0011-delivery.md) | GitOps with Argo CD, Terraform, pinned supply chain | accepted |
 | [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | proposed |
+| [0013](0013-machine-checkable-labels.md) | Closed taxonomy and typed evidence matchers in incident labels | accepted |

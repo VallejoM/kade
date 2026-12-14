@@ -25,6 +25,26 @@ One record per run, stored as JSON and as telemetry. Schema: [`evals/schema/inci
 | `verdict` | Agent | Component, cause class, evidence, confidence, explanation, trace ID |
 | `scores` | Scorer | Every metric below |
 
+### Labels a machine can check
+
+"Deterministic first" only holds if the scorer compares values instead of reading prose ([ADR-0013](adr/0013-machine-checkable-labels.md)):
+
+- `component` and `cause_class` come from closed lists in the schema's `$defs`. A label must pick one value; a verdict may also answer `unknown`, which scores as wrong but is not a hallucination. A new value goes in with the scenario that needs it.
+- Each expected evidence item has a typed `match`, and each cited evidence item a typed `reference`. The scorer applies one rule per type:
+
+| Type | Label `match` | Verdict `reference` | Counts for recall when | Valid when |
+| --- | --- | --- | --- | --- |
+| `k8s_event` | `namespace`, `kind`, `reason` | `namespace`, `kind`, `name`, `reason` | the three label fields are equal | the event exists in the incident window |
+| `metric` | `name` | PromQL `query` | the query selects the metric `name` | the query returns data in the incident window |
+| `log` | `service`, `pattern` (regex) | LogQL `query` | the query returns a line from `service` that matches `pattern` | the query returns lines in the incident window |
+| `trace` | `service`, `attributes` | `trace_id` | the trace has a span from `service` with every attribute at that value | the trace exists |
+| `gateway_span` | `attributes` | `trace_id` | the trace has a gateway span with every attribute at that value | the trace exists |
+| `argocd_event` | `application` | `application`, `revision` | the application is equal | the revision is in the application's sync history |
+| `quality_check` | `check` | `check` | the check is equal | the check failed in the incident window |
+| `runbook` | `document_id` | `document_id` | the document is equal | the document exists in `knowledge-mcp` |
+
+All rules run against telemetry stored with the record, so a rescoring gives the same result.
+
 ## Scenario catalogue (v1 target)
 
 The shop scenarios use the OpenTelemetry Demo's feature flags. Flag names are taken from the demo's flagd configuration at the pinned version.
@@ -108,3 +128,4 @@ Generated from stored records into `evals/reports/`. Contents: setup and version
 | Judge bias | Judge only scores explanation quality; different model family; human calibration set |
 | Telemetry lag changes what the agent can see | Fixed wait before the alert is handled; record ingestion delay per run |
 | Non-deterministic models | Fixed sampling settings for evals; repeated runs |
+| The agent picks from closed lists of components and causes, which is easier than an open answer | `unknown` is allowed; the lists cover the whole catalogue; HolmesGPT's free-text answers are mapped with a fixed structured-output prompt and reported separately ([ADR-0013](adr/0013-machine-checkable-labels.md)) |

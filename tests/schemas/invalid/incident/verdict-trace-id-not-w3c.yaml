@@ -11,7 +11,7 @@ label:
     component: vllm
     cause_class: pod_terminated
     evidence:
-      - {type: k8s_event, match: "namespace=kade-inference, reason=Killing, kind=Pod", description: Pod killed}
+      - {type: k8s_event, match: {namespace: kade-inference, kind: Pod, reason: Killing}, description: Pod killed}
 verdict:
   agent: {name: triage-agent, version: 0.1.0, model: kade-default}
   component: vllm

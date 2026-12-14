@@ -1,0 +1,22 @@
+# expect: 'vllm-server' is not one of
+apiVersion: kade/v1alpha1
+kind: Scenario
+metadata:
+  name: platform-vllm-pod-kill
+spec:
+  layer: inference
+  description: Kill the vLLM pod that serves kade-default.
+  preconditions:
+    - vLLM serves kade-default
+  label:
+    expected:
+      component: vllm-server
+      cause_class: pod_terminated
+      evidence:
+        - {type: k8s_event, match: {namespace: kade-inference, kind: Pod, reason: Killing}, description: Pod killed}
+    severity: high
+  inject:
+    injector: chaos-mesh
+    manifest: {apiVersion: chaos-mesh.org/v1alpha1, kind: PodChaos, metadata: {name: x}, spec: {action: pod-kill}}
+  wait: {alert: KadeDefaultModelFailover, timeoutSeconds: 600}
+  cleanup: [Delete the PodChaos object]

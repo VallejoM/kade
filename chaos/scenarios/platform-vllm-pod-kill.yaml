@@ -15,13 +15,16 @@ spec:
       cause_class: pod_terminated
       evidence:
         - type: k8s_event
-          match: "namespace=kade-inference, reason=Killing, kind=Pod"
+          match: {namespace: kade-inference, kind: Pod, reason: Killing}
           description: Termination event for the vLLM pod
         - type: metric
-          match: "ready endpoints of the InferencePool drop to zero"
+          match: {name: inference_pool_ready_pods}
           description: The pool loses its only endpoint
         - type: gateway_span
-          match: "requests for kade-default are served by the kade-eu backend"
+          match:
+            attributes:
+              gen_ai.request.model: kade-default
+              gen_ai.provider.name: mistral_ai
           description: The gateway fails over to the EU provider
     severity: high
   inject:
