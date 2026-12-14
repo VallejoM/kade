@@ -42,13 +42,13 @@ Copy patterns from these instead of starting from a blank file.
 | --- | --- |
 | EKS with Karpenter GPU NodePools, GPU drivers and monitoring | [awslabs/ai-on-eks](https://github.com/awslabs/ai-on-eks) inference infrastructure and [terraform-aws-modules/eks](https://github.com/terraform-aws-modules/terraform-aws-eks) Karpenter examples |
 | Gateway, InferencePool, endpoint picker and simulator wired together | agentgateway's [inference routing quickstart](https://agentgateway.dev/docs/kubernetes/latest/inference/) |
-| vLLM behind the inference gateway with tested defaults | llm-d [well-lit path: intelligent inference scheduling](https://llm-d.ai/docs/guide/Installation/inference-scheduling), reduced to one replica |
+| vLLM behind the inference gateway with tested defaults | llm-d [optimized baseline guide](https://github.com/llm-d/llm-d/tree/main/guides/optimized-baseline) (formerly "intelligent inference scheduling"), reduced to one replica |
 | vLLM flags for the default model | [vLLM recipes](https://recipes.vllm.ai) for the chosen model |
 | vLLM on EKS with weights streamed from S3 | AWS guide [Load and serve models on Amazon EKS](https://docs.aws.amazon.com/eks/latest/userguide/ml-inference-load-serve-model.html) |
 | Alloy on Kubernetes with Grafana Cloud | [k8s-monitoring Helm chart](https://github.com/grafana/k8s-monitoring-helm) examples |
 | An instrumented agent, MCP server and chatbot | [OpenTelemetry Demo agent service](https://opentelemetry.io/docs/demo/services/agent/) |
 | Agent tasks on a real Grafana stack, and their grading | [o11y-bench](https://github.com/grafana/o11y-bench) task format |
-| A simulated vLLM fleet with GPU and LLM dashboards | Grafana dashboard [LLM Simulation: vLLM Serving Overview](https://grafana.com/grafana/dashboards/25620-llm-simulation-vllm-serving-overview/) |
+| A simulated vLLM fleet with GPU and LLM dashboards | Grafana dashboard [vLLM Serving Overview (tested GPU-free)](https://grafana.com/grafana/dashboards/25620-vllm-serving-overview-tested-gpu-free/) |
 
 ## What Kade builds
 

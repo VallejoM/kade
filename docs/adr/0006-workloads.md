@@ -50,5 +50,5 @@ If the demo is too heavy or unstable, keep only its agent, MCP and product-revie
 ## More information
 
 - [OpenTelemetry Demo agent service](https://opentelemetry.io/docs/demo/services/agent/)
-- [OpenTelemetry Demo product reviews service](https://opentelemetry.io/docs/demo/services/product-reviews/)
+- [OpenTelemetry Demo product reviews service](https://github.com/open-telemetry/opentelemetry-demo/tree/2.2.0/src/product-reviews) (Demo 2.2.0; not in 3.x)
 - [HolmesGPT](https://github.com/robusta-dev/holmesgpt)
