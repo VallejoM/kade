@@ -32,7 +32,7 @@ Details in [docs/architecture.md](docs/architecture.md). Every technology choice
 
 ## Status
 
-**Pre-alpha.** Milestone M0 (foundations) is in place: vision, architecture, decisions and roadmap. Nothing runs yet. Progress is tracked in the [roadmap](docs/roadmap.md) and the [changelog](CHANGELOG.md).
+**Pre-alpha.** Milestone M0 (foundations) is in place: vision, architecture and decisions. Progress is tracked in the [GitHub milestones](https://github.com/VallejoM/kade/milestones) and the [changelog](CHANGELOG.md).
 
 ## Principles
 
@@ -46,7 +46,7 @@ Details in [docs/architecture.md](docs/architecture.md). Every technology choice
 
 ```text
 kade/
-  docs/                  vision, architecture, decisions (ADRs), roadmap, evaluation, analysis
+  docs/                  vision, architecture, decisions (ADRs), evaluation, analysis
   platform/
     infra/terraform/     cloud mode: VPC, EKS, Karpenter, IAM, S3
     local/               local mode: kind cluster, no GPU
@@ -71,12 +71,11 @@ kade/
 | [Vision and goals](docs/vision.md) | What Kade is for, what v1 must look like, what is out of scope |
 | [Architecture](docs/architecture.md) | Components, request flows, tenancy, deployment modes, failure modes |
 | [Components and reuse map](docs/components.md) | Which open-source project covers each capability, and what Kade builds itself |
-| [Roadmap](docs/roadmap.md) | Milestones as task lists, exit criteria and what gets published |
 | [Evaluation](docs/evaluation.md) | How investigations are scored against injected incidents |
 | [Observability](docs/observability.md) | Telemetry model, semantic conventions, dashboards, SLOs |
 | [Security](docs/security.md) | Threat model and controls |
 | [Decisions (ADRs)](docs/adr/README.md) | Why each technology was chosen over the alternatives |
-| [Analysis](docs/analysis/) | Bias review, gap analysis, prior art |
+| [Prior art](docs/analysis/prior-art.md) | Similar projects and how Kade relates to them |
 
 ## Built on
 

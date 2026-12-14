@@ -1,5 +1,5 @@
-name: Roadmap task
-description: A task from the roadmap, with acceptance criteria.
+name: Milestone task
+description: A task in a milestone, with acceptance criteria.
 labels: ["task"]
 body:
   - type: dropdown

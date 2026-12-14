@@ -7,7 +7,7 @@ Rules:
 - One decision per file, numbered in order, never renumbered.
 - Status is one of `proposed`, `accepted`, `superseded by ADR-NNNN` or `deprecated`.
 - An accepted ADR is not edited to change the decision. Write a new ADR that supersedes it.
-- Every ADR names the alternative to switch to if the decision turns out to be wrong. The roadmap's scope rules rely on it.
+- Every ADR names the alternative to switch to if the decision turns out to be wrong. The project's scope rules rely on it.
 
 | ADR | Decision | Status |
 | --- | --- | --- |

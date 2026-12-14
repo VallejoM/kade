@@ -17,9 +17,8 @@ The documentation follows the [Diátaxis](https://diataxis.fr) split: explanatio
 - [Tenant file format](../tenants/README.md)
 - [Incident label format](../evals/README.md)
 
-## Planning and analysis
+## Analysis
 
-- [Roadmap](roadmap.md): milestones, tasks, exit criteria, scope rules.
 - [Prior art](analysis/prior-art.md): similar projects and how Kade relates to them.
 
 ## Writing conventions
@@ -27,4 +26,4 @@ The documentation follows the [Diátaxis](https://diataxis.fr) split: explanatio
 - English, plain and specific. Short paragraphs, tables for comparisons.
 - Every claim about an external project links to its documentation or repository.
 - Versions are pinned in [components.md](components.md) when a component is first deployed, not before.
-- A decision that changes the architecture gets an ADR. A decision that changes scope gets an update to the roadmap.
+- A decision that changes the architecture gets an ADR. A decision that changes scope gets an update to the [GitHub milestone](https://github.com/VallejoM/kade/milestones).

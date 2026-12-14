@@ -23,7 +23,7 @@ Kade combines many fast-moving open-source projects. Choices that look obvious n
 
 Chosen option: "ADRs in MADR format", because they keep each decision small, reviewable in pull requests, versioned with the code, and they are a widely recognised practice.
 
-Every ADR in Kade adds one section to the MADR template: **If this turns out to be wrong**, naming the alternative to switch to. The roadmap's "blocked for a week means switch" rule depends on it.
+Every ADR in Kade adds one section to the MADR template: **If this turns out to be wrong**, naming the alternative to switch to. The scope rule "blocked for a week means switch" depends on it.
 
 ### Consequences
 

@@ -4,7 +4,7 @@ Thank you for your interest. Kade is a reference AI platform and a learning proj
 
 ## Before you start
 
-- Read the [vision](docs/vision.md) and the [roadmap](docs/roadmap.md). Work follows the current milestone; ideas outside it go to the roadmap's "Later" section through an issue.
+- Read the [vision](docs/vision.md) and the open [milestone](https://github.com/VallejoM/kade/milestones). Work follows the current milestone; ideas outside it go in an issue.
 - Changes that affect the architecture need an [ADR](docs/adr/README.md). Open a proposal issue first if you are unsure.
 - Be kind. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 

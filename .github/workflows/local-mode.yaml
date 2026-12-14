@@ -1,7 +1,7 @@
 name: Local mode
 
 # Runs the same `just up` and `just down` a contributor runs on a laptop.
-# Later M1 steps extend it into the smoke test described in docs/roadmap.md.
+# Later M1 steps extend it into a smoke test.
 
 on:
   pull_request:

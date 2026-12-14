@@ -26,5 +26,5 @@ body:
       label: Impact
       options:
         - label: Needs a new or updated ADR
-        - label: Changes the roadmap or the current milestone's scope
+        - label: Changes the current milestone's scope
         - label: Changes security or tenancy guarantees
