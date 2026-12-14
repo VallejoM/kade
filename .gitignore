@@ -39,3 +39,7 @@ models/
 .vscode/
 *.swp
 .DS_Store
+
+# Personal agent files
+CLAUDE.local.md
+.claude/settings.local.json

@@ -1,26 +1,27 @@
 # Instructions for coding agents
 
-This file tells AI coding agents (Cursor, Claude Code, Codex and others) how to work in this repository. Humans should read [CONTRIBUTING.md](CONTRIBUTING.md).
+This file tells AI coding agents (Cursor, Claude Code, Codex and others) how to work in this repository. It is the single source of the technical rules; [CONTRIBUTING.md](CONTRIBUTING.md) covers the human process (issues, releases, DCO) and links here.
 
 ## What Kade is
 
-A self-hosted, multi-tenant AI platform on Kubernetes with an SRE agent evaluated against injected, labelled incidents. Start with [README.md](README.md), [docs/architecture.md](docs/architecture.md) and [docs/roadmap.md](docs/roadmap.md).
+A self-hosted, multi-tenant AI platform on Kubernetes with an SRE agent evaluated against injected, labelled incidents. Start with [README.md](README.md), [docs/architecture.md](docs/architecture.md) and the open [milestone](https://github.com/VallejoM/kade/milestones) with its issues.
 
 ## Where things live
 
+Folders marked *planned* hold only a README until their milestone.
+
 | Path | Contents |
 | --- | --- |
-| `docs/` | Vision, architecture, ADRs, roadmap, evaluation, observability, security, analysis |
-| `platform/infra/terraform/` | Cloud infrastructure (EKS, Karpenter, IAM, S3) |
+| `docs/` | Vision, architecture, ADRs, evaluation, observability, security, prior art |
 | `platform/local/` | kind configuration for local mode |
-| `platform/gitops/` | Argo CD applications and per-environment Helm values |
-| `platform/charts/tenant/` | Helm chart that renders a tenant file into platform resources |
+| `platform/gitops/` | Argo CD bootstrap (`bootstrap/`) and one Application per component (`apps/`) |
 | `tenants/` | Tenant files, validated against `tenants/schema/tenant.schema.json` |
-| `workloads/` | Tenant workloads: shop values, `triage-agent`, `knowledge-mcp`, load profiles |
+| `evals/` | Incident label schema and examples |
 | `chaos/scenarios/` | Incident scenarios with their expected root cause |
-| `evals/` | Eval harness, incident schema, examples, reports |
-| `dashboards/` | Grafana dashboards as code |
-| `knowledge/` | Runbooks and reviewed postmortems |
+| `platform/charts/tenant/` | *Planned, M1:* chart that renders a tenant file into platform resources |
+| `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
+| `workloads/` | *Planned, M2 to M5:* shop values, `triage-agent`, `knowledge-mcp`, load profiles |
+| `dashboards/`, `knowledge/` | *Planned:* Grafana dashboards as code; runbooks and postmortems |
 
 ## Commands
 
@@ -29,33 +30,54 @@ just            # list all commands
 just setup      # install pre-commit hooks
 just lint       # run every check CI runs
 just doctor     # check the tools local mode needs
-just up         # create the local kind cluster
+just up         # create the kind cluster, install Argo CD and sync apps/ from main
 just down       # delete it
 ```
 
-The remaining platform commands (`just cloud-up`, `just chaos`, `just eval`) are added by their milestones.
+`just cloud-up`, `just chaos` and `just eval` are placeholders until their milestones.
 
 ## Rules
 
-1. **Stay in the current milestone.** Do not implement tasks from later milestones or from "Later" in the roadmap.
-2. **Reuse before building.** Check [docs/components.md](docs/components.md). Do not add a new component, library or service without an ADR.
-3. **Pin versions.** Images by digest, GitHub Actions by commit SHA with a version comment, Python dependencies through `uv` with a lock file. Record new pins in `docs/components.md`.
-4. **Never commit secrets** and never print them in logs. Use `.env` locally and External Secrets in the cloud.
-5. **Agents and MCP servers are read-only.** Do not add write tools, write RBAC or credentials with write access to anything on the agent's path.
-6. **Telemetry conventions.** Use OpenTelemetry GenAI attribute names; Kade-specific attributes start with `kade.`. Export with plain OTLP, not vendor SDKs.
-7. **Docs change with the code.** Update the relevant document in the same change. Architecture changes need an ADR.
-8. **Commits.** Conventional Commits, signed off (`git commit -s`).
-9. **Writing style.** English, plain, short sentences, no marketing language.
+1. **Stay in the current milestone.** The open [GitHub milestone](https://github.com/VallejoM/kade/milestones) and its issues set the scope. Do not implement tasks from later milestones or ideas deferred as "Later". No options, flags, files or docs for them either.
+2. **Smallest complete change.** Stop at the first option that works: not needed now, already in this repo, a pinned upstream component, a standard tool, and only then new code.
+3. **Reuse and search before building.** Check [docs/components.md](docs/components.md). Before adding a component or more than about 50 lines of custom logic, search upstream (GitHub, Artifact Hub, the CNCF landscape) and note the result in the pull request. A new component, library or service needs an ADR.
+4. **Docs change with the code.** Update the relevant document in the same change. Architecture changes need an ADR.
+5. **Comments only for a non-obvious why or a trap.** Explanations go in the pull request, a README or an ADR.
+6. **Say what was not checked.** Every pull request and final reply ends with what was skipped or not verified, and any risk.
+7. **Writing style.** English, plain, short sentences, no marketing language.
 
-## Branches and pull requests
+## Non-negotiables
 
-- Name branches `<type>/<short-description>`, where the type is a Conventional Commits type: `feat/argocd-bootstrap`, `fix/kind-port-clash`, `docs/adr-0012`. The milestone lives in the issue, not in the branch name. The `branch-names` ruleset rejects other names.
-- One issue, one branch, one pull request. The pull request title is a Conventional Commit: with squash merge it becomes the commit on `main`.
-- `main` only changes through pull requests that pass the required checks. The rulesets are kept in [.github/rulesets/](.github/rulesets/).
+Never cut these to make a change smaller or faster:
+
+- **Pins.** Images by digest, GitHub Actions by commit SHA with a version comment, Helm charts by version, Python dependencies through `uv` with a lock file. Record new pins in `docs/components.md`.
+- **Secrets.** Never in Git or logs. `.env` locally, External Secrets in the cloud.
+- **Read-only agent path.** No write tools, write RBAC or write credentials for the agent or its MCP servers.
+- **Tenant isolation.** Tenant auth and keys, NetworkPolicies.
+- **Telemetry.** OpenTelemetry GenAI attribute names, `kade.` prefix for Kade-specific ones, plain OTLP and no vendor SDKs ([docs/observability.md](docs/observability.md)).
+- **Eval ground truth.** Incident labels are written before injection.
+
+## Branches, commits and pull requests
+
+- Branches: `<type>/<short-description>` with a Conventional Commits type (`feat/argocd-bootstrap`, `docs/adr-0012`). The `branch-names` ruleset rejects other names.
+- Commits: Conventional Commits, signed off (`git commit -s`).
+- One issue, one branch, one pull request. The title is a Conventional Commit: with squash merge it becomes the commit on `main`.
+- `main` changes only through pull requests that pass the required checks ([.github/rulesets/](.github/rulesets/)).
+
+## Gotchas
+
+Traps that have already cost time. Add one here when you hit a new one.
+
+- **The cluster runs `main`, not your branch.** `root-local.yaml` and the `values` source of `apps/argocd.yaml` both point at `main`. To test a branch, change `targetRevision` in both, apply the root, and do not commit it. The `local-mode` CI job has the same limit: it does not deploy the PR's `apps/`.
+- **Helm 4 applies server-side.** After Argo CD adopts the release, `helm upgrade` conflicts with the `argocd-controller` field manager. `just argocd-reinstall` passes `--force-conflicts` only on Helm 4. Helm is not pinned, so the path depends on the installed version.
+- **An empty key in Helm values is null.** `redis:` with nothing under it drops all of the chart's defaults for that key. Delete the key or give it content.
+- **Run Helm only once.** After `just up` Argo CD owns its own resources; a second `helm upgrade` fights it. Use `just argocd-reinstall` only to repair.
+- **Argo CD polls Git every two to three minutes.** A merged change is not in the cluster at once.
+- **`Synced` does not mean healthy.** If the repo server is down, applications keep their last status.
 
 ## Definition of done for a task
 
 - The change works in local mode (and in cloud mode if it is cloud-specific).
 - `just lint` passes; tests pass where they exist.
 - Docs, ADRs and version pins are updated.
-- The roadmap checkbox is ticked in the same pull request.
+- The pull request closes its issue (`Closes #N`).
