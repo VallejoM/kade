@@ -14,6 +14,6 @@ spec:
     tokensPerMinute: 60000
     tokensPerDay: 2000000
   budget:
-    monthlyEUR: 10
+    externalTokensPerMonth: 3000000
   mcp:
     allowedServers: [grafana, github]

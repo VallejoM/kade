@@ -1,0 +1,17 @@
+# expect: 'externalTokensPerMonth' is a required property
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: example
+spec:
+  owner: example-team
+  purpose: The gateway counts tokens, so a budget in currency would be a promise it cannot keep
+  priority: interactive
+  models:
+    allowed: [kade-default, kade-eu]
+    default: kade-default
+  limits:
+    tokensPerMinute: 60000
+    tokensPerDay: 2000000
+  budget:
+    monthlyEUR: 10

@@ -14,7 +14,7 @@ spec:
     tokensPerDay: 3000000
     maxConcurrentRequests: 8
   budget:
-    monthlyEUR: 15
+    externalTokensPerMonth: 5000000
     alertAtPercent: [50, 80, 100]
   mcp:
     allowedServers: [grafana, tempo, kubernetes, knowledge]

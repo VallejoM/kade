@@ -1,0 +1,17 @@
+# expect: does not contain items matching
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: example
+spec:
+  owner: example-team
+  purpose: A default outside the allowlist would pass review and fail every request with 403
+  priority: interactive
+  models:
+    allowed: [kade-default]
+    default: kade-eu
+  limits:
+    tokensPerMinute: 60000
+    tokensPerDay: 2000000
+  budget:
+    externalTokensPerMonth: 3000000

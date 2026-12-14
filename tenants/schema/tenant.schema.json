@@ -44,9 +44,15 @@
               "items": { "$ref": "#/$defs/modelAlias" }
             },
             "default": { "$ref": "#/$defs/modelAlias" }
-          }
+          },
+          "allOf": [
+            { "if": { "properties": { "default": { "const": "kade-default" } } }, "then": { "properties": { "allowed": { "contains": { "const": "kade-default" } } } } },
+            { "if": { "properties": { "default": { "const": "kade-eu" } } }, "then": { "properties": { "allowed": { "contains": { "const": "kade-eu" } } } } },
+            { "if": { "properties": { "default": { "const": "kade-judge" } } }, "then": { "properties": { "allowed": { "contains": { "const": "kade-judge" } } } } }
+          ]
         },
         "limits": {
+          "description": "Throughput limits on all of the tenant's traffic, self-hosted and external. They protect shared capacity.",
           "type": "object",
           "additionalProperties": false,
           "required": ["tokensPerMinute", "tokensPerDay"],
@@ -57,11 +63,16 @@
           }
         },
         "budget": {
+          "description": "Monthly cap on external provider usage, in tokens because that is what the gateway counts (ADR-0014). Cost in EUR is reported from telemetry, not enforced.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["monthlyEUR"],
+          "required": ["externalTokensPerMonth"],
           "properties": {
-            "monthlyEUR": { "type": "number", "minimum": 0, "description": "Hard cap for external provider spend." },
+            "externalTokensPerMonth": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Input plus output tokens per month sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
+            },
             "alertAtPercent": {
               "type": "array",
               "uniqueItems": true,

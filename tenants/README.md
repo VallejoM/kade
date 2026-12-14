@@ -28,7 +28,7 @@ spec:
     tokensPerDay: 2000000
     maxConcurrentRequests: 16
   budget:
-    monthlyEUR: 10           # hard cap for external provider spend
+    externalTokensPerMonth: 3000000  # 0 blocks external models
     alertAtPercent: [50, 80, 100]
   mcp:
     allowedServers: [shop]   # grafana | tempo | kubernetes | knowledge | shop
@@ -38,6 +38,12 @@ spec:
     availabilityPercent: 99.5
     ttftP95Seconds: 2
 ```
+
+## Limits and budget
+
+- `limits` cap throughput on all of the tenant's traffic, self-hosted included, to protect shared capacity.
+- `budget.externalTokensPerMonth` caps input plus output tokens to external providers (`kade-eu`, `kade-judge`), failover included. `0` blocks external models. The gateway counts tokens, not money, so cost in EUR is reported on the dashboard, not enforced ([ADR-0014](../docs/adr/0014-tenant-budgets-in-tokens.md)).
+- `models.default` must be one of `models.allowed`.
 
 ## Model aliases
 

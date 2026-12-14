@@ -127,6 +127,6 @@ Summary: OpenTelemetry SDKs and native instrumentation everywhere, GenAI semanti
 | EKS control plane | Every hour the cluster exists | Session-based: `just cloud-down` and a scheduled destroy job |
 | GPU node (L4, spot) | Every hour the node runs | Karpenter consolidation and KEDA scale to zero |
 | CPU nodes | Every hour they run | Spot, small instance types, consolidation |
-| External APIs | Per token | Per-tenant budgets at the gateway, hard monthly cap |
+| External APIs | Per token | Per-tenant monthly token budgets at the gateway; EUR reported from telemetry ([ADR-0014](adr/0014-tenant-budgets-in-tokens.md)) |
 | Grafana Cloud | Above free-tier limits | Cardinality budget and sampling in Alloy |
 | Everything | When something is left running | AWS Budgets alarms and a nightly destroy job |
