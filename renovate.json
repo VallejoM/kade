@@ -37,6 +37,14 @@
         "kindest/node"
       ],
       "groupName": "kind"
+    },
+    {
+      "description": "The Argo CD chart (justfile and its Application) and the Argo CD image move together",
+      "matchPackageNames": [
+        "argo-cd",
+        "quay.io/argoproj/argocd"
+      ],
+      "groupName": "argo-cd"
     }
   ],
   "customManagers": [
@@ -74,6 +82,34 @@
       ],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "casey/just"
+    },
+    {
+      "customType": "regex",
+      "description": "Argo CD chart version used by the first install in the justfile",
+      "managerFilePatterns": [
+        "/^justfile$/"
+      ],
+      "matchStrings": [
+        "argocd_chart_version := \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://argoproj.github.io/argo-helm",
+      "depNameTemplate": "argo-cd"
+    },
+    {
+      "customType": "regex",
+      "description": "Images pinned by digest in Helm values, marked with a renovate comment",
+      "managerFilePatterns": [
+        "/^platform/gitops/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+tag: \"(?<currentValue>[^@\"]+)@(?<currentDigest>sha256:[a-f0-9]+)\""
+      ]
     }
-  ]
+  ],
+  "argocd": {
+    "managerFilePatterns": [
+      "/^platform/gitops/apps/.+\\.ya?ml$/"
+    ]
+  }
 }

@@ -8,12 +8,14 @@ on:
     paths:
       - justfile
       - platform/local/**
+      - platform/gitops/**
       - .github/workflows/local-mode.yaml
   push:
     branches: [main]
     paths:
       - justfile
       - platform/local/**
+      - platform/gitops/**
       - .github/workflows/local-mode.yaml
   workflow_dispatch:
 

@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root-local
+  namespace: argocd
+  # No resources-finalizer: deleting the root must not delete the platform.
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VallejoM/kade.git
+    targetRevision: main
+    path: platform/gitops/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

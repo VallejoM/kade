@@ -11,7 +11,7 @@ Runs Kade on a laptop with [kind](https://kind.sigs.k8s.io). No GPU is needed: m
 | Step | State |
 | --- | --- |
 | kind cluster, `just up`, `just down`, `just doctor` | Done |
-| Argo CD bootstrap and the `local` environment | Next |
+| Argo CD bootstrap and the `local` environment | Done |
 | Gateway, simulators, tenants, telemetry | Later M1 steps |
 
 ## Requirements
@@ -22,8 +22,9 @@ Runs Kade on a laptop with [kind](https://kind.sigs.k8s.io). No GPU is needed: m
 | kind | `v0.33.0` | Pinned in [`kind-version`](kind-version). Other versions may work; `just doctor` warns. |
 | kubectl | Within one minor version of Kubernetes 1.37 | |
 | just | 1.59 or later | Runs the commands. |
+| helm | 3.x or 4.x | Installs Argo CD the first time. |
 
-On macOS with Homebrew: `brew install kind kubectl just`.
+On macOS with Homebrew: `brew install kind kubectl just helm`.
 
 Measured so far: the empty cluster is ready in about one minute on a GitHub runner (2 vCPU, 7 GiB). Requirements for the full platform are added here once it runs. The CI job writes the start time to its run summary.
 
@@ -31,11 +32,11 @@ Measured so far: the empty cluster is ready in about one minute on a GitHub runn
 
 ```bash
 just doctor   # check tools, Docker and its memory
-just up       # create the cluster (safe to run again)
+just up       # create the cluster, install Argo CD, apply the root Application (safe to run again)
 just down     # delete the cluster
 ```
 
-`just up` creates a cluster named `kade` and switches `kubectl` to the context `kind-kade`.
+`just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD and applies the root Application. See [platform/gitops](../gitops/README.md) for what happens next.
 
 ## The cluster
 
