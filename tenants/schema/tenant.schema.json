@@ -58,8 +58,7 @@
           "required": ["tokensPerMinute", "tokensPerDay"],
           "properties": {
             "tokensPerMinute": { "type": "integer", "minimum": 1 },
-            "tokensPerDay": { "type": "integer", "minimum": 1 },
-            "maxConcurrentRequests": { "type": "integer", "minimum": 1 }
+            "tokensPerDay": { "type": "integer", "minimum": 1 }
           }
         },
         "budget": {
