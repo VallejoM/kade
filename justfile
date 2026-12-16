@@ -6,7 +6,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 # same value. Update the node image together with kind, from the kind release notes.
 kind_version := trim(read("platform/local/kind-version"))
 kind_node_image := "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
-cluster := "kade"
+# KADE_CLUSTER runs a second local cluster next to the default one.
+cluster := env("KADE_CLUSTER", "kade")
 helm_version := trim(read("platform/local/helm-version"))
 kubeconform_version := trim(read("platform/local/kubeconform-version"))
 # Kubernetes version of kind_node_image, for schema validation.
@@ -94,7 +95,7 @@ up: doctor
     if kind get clusters 2>/dev/null | grep -qx "{{ cluster }}"; then
       echo "Cluster {{ cluster }} already exists."
     else
-      kind create cluster --config platform/local/kind-config.yaml --image "{{ kind_node_image }}" --wait 180s
+      kind create cluster --name "{{ cluster }}" --config platform/local/kind-config.yaml --image "{{ kind_node_image }}" --wait 180s
     fi
     kubectl config use-context "kind-{{ cluster }}" >/dev/null
     kubectl wait --for=condition=Ready nodes --all --timeout=180s
@@ -174,6 +175,10 @@ tenant-keys:
         kubectl delete secret "$s" -n kade-gateway
       fi
     done
+
+# Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming and the token limit
+smoke:
+    tests/smoke/gateway.sh
 
 # Install or repair Argo CD with Helm, bypassing Git. Use when Argo CD cannot fix itself.
 argocd-reinstall:

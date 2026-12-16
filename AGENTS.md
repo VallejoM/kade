@@ -19,6 +19,7 @@ Folders marked *planned* hold only a README until their milestone.
 | `evals/` | Incident label schema and examples |
 | `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
 | `tests/schemas/` | Invalid fixtures that each schema must reject |
+| `tests/smoke/` | Requests through the gateway that CI sends after `just up` |
 | `platform/charts/tenant/` | Chart that renders a tenant file into platform resources, one Argo CD Application per tenant |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
 | `workloads/` | *Planned, M2 to M5:* shop values, `triage-agent`, `knowledge-mcp`, load profiles |
@@ -33,9 +34,11 @@ just lint       # run every check CI runs
 just doctor     # check the tools local mode needs
 just up         # create the kind cluster, install Argo CD, sync and wait until everything is Synced and Healthy
                 # KADE_REVISION=<branch or SHA> just up deploys that revision instead of main
+                # KADE_CLUSTER=<name> runs a second cluster next to the default one
 just down       # delete it
 just tenant-keys      # create or rotate tenant gateway keys from .env (part of just up)
 just render-tenants   # render the tenant chart for every tenant and validate it with kubeconform
+just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming and 429
 ```
 
 `just cloud-up`, `just chaos` and `just eval` are placeholders until their milestones.

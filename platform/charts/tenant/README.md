@@ -69,11 +69,15 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 | `"model": "kade-judge"` as `shop` | 403 |
 | More tokens than `tokensPerMinute` in a minute | 429 on the requests after the one that crossed the limit |
 | Any other path or method, for example `PUT .../chat/completions` or `/v1/chat/completions` without the tenant prefix | 404 |
+| `"stream": true` without `stream_options` | 200, and the last chunk carries `usage`: the gateway adds `include_usage` so streamed tokens count toward the limit |
+
+`just smoke` sends all of these, and CI runs it after `just up` ([`tests/smoke/gateway.sh`](../../../tests/smoke/gateway.sh)).
 
 ## Limits of v0
 
 - The rate limit is local: each gateway replica counts on its own, so two replicas allow twice the limit. The global rate-limit service (#12) fixes that and adds the daily and monthly windows, which local limits do not support.
 - Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
+- A streamed request counts its tokens from the final `usage` chunk. If the client disconnects before that chunk, agentgateway v1.8.1 charges what it has seen so far, which can be nothing (read in its code, not tested).
 - `kade-eu` passes the allowlist but has no backend until #10.
 - A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 
