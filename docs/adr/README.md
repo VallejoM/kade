@@ -25,5 +25,6 @@ Rules:
 | [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | proposed |
 | [0013](0013-machine-checkable-labels.md) | Closed taxonomy and typed evidence matchers in incident labels | accepted |
 | [0014](0014-tenant-budgets-in-tokens.md) | Tenant budgets are enforced in tokens; EUR is reported, not enforced | accepted |
+| [0015](0015-tenant-routes-in-platform-namespace.md) | One route and one policy per tenant, in the gateway namespace | proposed |
 | [0016](0016-model-routing.md) | Route by model name with AgentgatewayModel, failover as a virtual model | proposed |
 | [0017](0017-scale-from-zero.md) | Wake vLLM from zero on the endpoint picker's flow-control queue | proposed |

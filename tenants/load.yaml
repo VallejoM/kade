@@ -12,7 +12,6 @@ spec:
   limits:
     tokensPerMinute: 500000
     tokensPerDay: 20000000
-    maxConcurrentRequests: 64
   budget:
     externalTokensPerMonth: 0
   telemetry:
