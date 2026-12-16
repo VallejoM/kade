@@ -21,8 +21,9 @@ gitops/
       agentgateway-crds.yaml agentgateway's own CRDs (AgentgatewayParameters, AgentgatewayPolicy, ...)
       agentgateway.yaml      agentgateway control plane, values in components/agentgateway/
       gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
-      inference-sim.yaml     two simulated model servers and the /v1 route to their pool, from components/inference-sim/
+      inference-sim.yaml     two simulated model servers, the kade-default AI backend and the ReferenceGrant for tenant routes, from components/inference-sim/
       inference-router.yaml  InferencePool and llm-d endpoint picker for kade-default, values in components/inference-router/
+      tenants.yaml           ApplicationSet: one tenant chart (platform/charts/tenant) per file in tenants/
   components/            Helm values and plain manifests that the Applications above read
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
 ```
@@ -54,16 +55,17 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Upstream repositories as sources, pinned by tag | `gateway-api-crds` | No copy of about 1.2 MB of upstream YAML in this repository. Renovate's `argocd` manager updates Git tags, not commit SHAs. |
 | Separate Application, sync wave `-10` | `gateway-api-crds` | The CRDs are cluster-wide and shared by agentgateway, the endpoint picker and tenants; they must exist before any of them syncs and must not share a lifecycle with one of them. |
 | `prune: false`, no finalizer | `gateway-api-crds` | Deleting a CRD deletes every resource of that kind in the cluster. CRDs are removed by hand only. |
-| Sync waves `-10` CRDs, `-5` controller, `-3` Gateway, `0` workloads | `apps/` | The root waits for each wave to be Healthy. Gateway health is its `Programmed` condition (built into Argo CD), so the `gateway` Application turns Healthy only when the controller has deployed a working proxy. |
+| Sync waves `-10` CRDs, `-5` controller, `-3` Gateway, `0` workloads, `1` tenants | `apps/` | The root waits for each wave to be Healthy. Gateway health is its `Programmed` condition (built into Argo CD), so the `gateway` Application turns Healthy only when the controller has deployed a working proxy. |
 | agentgateway charts and images from `ghcr.io/agentgateway` | `agentgateway*.yaml`, `components/agentgateway/values.yaml` | The release workflow pushes there, and digests can be read with anonymous pulls. The docs use `cr.agentgateway.dev`. Both images are pinned by index digest. The proxy image goes through `proxy.image.tag`, which the controller uses for every Gateway it deploys. |
 | Control plane and Gateway in `kade-gateway` | `agentgateway`, `gateway` | The namespace layout in [architecture.md](../../docs/architecture.md#cluster-layout). Separate Applications because the controller is a platform add-on and the Gateway is Kade configuration. |
 | `AgentgatewayParameters` with a `ClusterIP` Service | `components/gateway/` | kind has no load balancer, so a `LoadBalancer` Service never gets an address and the Gateway never becomes `Programmed`. `addresses[].routability: Cluster` would be the standard way, but it is experimental in Gateway API 1.7. |
-| `allowedRoutes` limited to listed namespaces | `components/gateway/gateway.yaml` | Only namespaces on the list can attach routes; tenants are added by the tenant chart (#11). |
+| `allowedRoutes: Same` | `components/gateway/gateway.yaml` | Only routes in `kade-gateway` attach. The tenant chart renders each tenant's route and policy there, so a tenant cannot change its own limits ([ADR-0015](../../docs/adr/0015-tenant-routes-in-platform-namespace.md)). |
 | Tracing policy to `otlp.kade-observability` | `components/gateway/tracing.yaml` | The gateway samples every request and exports OTLP gRPC. Alloy (#14) must serve that address; until then spans are dropped. Metrics need nothing: the proxy serves Prometheus on `:15020/metrics` with `prometheus.io/*` annotations. |
 | `inferenceExtension.enabled: true` | `components/agentgateway/values.yaml` | The controller watches `InferencePool` and calls the endpoint picker for every request to a pool. |
 | Chart `llm-d-router-gateway`, not `llm-d-router-standalone` | `inference-router` | Gateway mode: agentgateway is the proxy and asks the endpoint picker over ext_proc. Standalone mode adds an Envoy sidecar, a second proxy Kade does not need. |
 | Pool and picker in their own Application | `inference-router` | The picker is upstream software with its own version; the simulators become vLLM in M3 and the pool stays. |
-| HTTPRoute kept in this repository, `httpRoute.create: false` | `components/inference-sim/httproute.yaml` | The chart's route matches `/` and has no namespace for the parent; Kade's route matches `/v1` on the shared Gateway in `kade-gateway`. |
+| Chart default `httpRoute.create: false`, routes per tenant only | `inference-router`, tenant chart | The chart's route matches `/` without authentication. Every route to the pool belongs to a tenant and requires its key; there is no open `/v1`. `components/inference-sim/referencegrant.yaml` lets routes in `kade-gateway` reference the pool and the AI backend. |
+| `AgentgatewayBackend` `kade-default` (`ai.provider.custom`, pool as `backendRef`, no `model`) | `components/inference-sim/ai-backend.yaml` | Only an AI backend makes the gateway read token usage, so token rate limits and `gen_ai.*` telemetry need it. A `model` field would replace the model the client asked for. `backendRef` is namespace-local, so the backend lives in `kade-inference`. |
 | `failureMode: FailOpen` | `components/inference-router/values.yaml` | If the picker is down, the gateway still sends requests to a ready pod. Routing gets worse, the service stays up. The `platform-epp-down` scenario measures it. |
 | Chart's default scheduler profile | `components/inference-router/values.yaml` | Queue (weight 2), KV-cache utilisation (2) and prefix-cache (3) scorers. Upstream recommends `optimized-baseline` (prefix affinity and token load), whose affinity threshold is calibrated for an H100; revisit with vLLM in M3. Trap: a burst of short, similar prompts all goes to one pod. The burst arrives before the scraped queue metrics change, so only the prefix-cache score differs and it favours the pod that took the first request. Test the spread with distinct, long prompts in waves. |
 | Endpoint picker log level `v: 4` | `components/inference-router/values.yaml` | Level 3 logs the chosen endpoint per request (`Request handled`); level 4 adds every candidate's score. Too verbose for production, right for learning. |
@@ -73,6 +75,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
 | Dex and notifications off | `argocd-values.yaml` | No SSO in v1; alerts come from Grafana, not Argo CD. |
 | ApplicationSet controller on | `argocd-values.yaml` | Tenants are rendered by an ApplicationSet, one per file in `tenants/`. |
+| Git files generator with Go templates, tenant file as a values file | `apps/tenants.yaml` | The generator reads `metadata.name` from each file; the chart gets the whole file through the `$values` source. `missingkey=error` fails the ApplicationSet on a file without `metadata.name` instead of creating `tenant-`. |
 | Images pinned by multi-arch index digest | `argocd-values.yaml` | The chart renders `repository:tag`, so `tag: "vX@sha256:…"` works. The index digest works on arm64 laptops and amd64 runners. |
 
 ## Working with it

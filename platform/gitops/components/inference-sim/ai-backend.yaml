@@ -1,0 +1,18 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: kade-default
+spec:
+  # A route straight to the InferencePool is plain HTTP: the gateway reads no token usage, so token
+  # rate limits never fire and no gen_ai.* telemetry is emitted. As an AI backend it parses the LLM API.
+  ai:
+    provider:
+      # No `model` here: it would replace the model the client asked for.
+      custom:
+        backendRef:
+          group: inference.networking.k8s.io
+          kind: InferencePool
+          name: kade-default
+        formats:
+          - type: Completions
+            path: /v1/chat/completions
