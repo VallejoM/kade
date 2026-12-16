@@ -1,6 +1,6 @@
 # ADR-0020: OpenTelemetry Demo 3.2.0 for the shop tenant; AI faults from the agent's flags
 
-- Status: proposed
+- Status: accepted
 - Deciders: Kade maintainers
 
 ## Context and problem statement

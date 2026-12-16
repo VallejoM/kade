@@ -49,7 +49,7 @@ If the demo is too heavy or unstable, keep only its agent, MCP and product-revie
 
 ## More information
 
-- The demo version and its AI faults are decided in [ADR-0020](0020-otel-demo-version.md) (proposed): 3.x has no product-reviews service or mock LLM.
+- The demo version and its AI faults are decided in [ADR-0020](0020-otel-demo-version.md): 3.x has no product-reviews service or mock LLM.
 
 - [OpenTelemetry Demo agent service](https://opentelemetry.io/docs/demo/services/agent/)
 - [OpenTelemetry Demo product reviews service](https://github.com/open-telemetry/opentelemetry-demo/tree/2.2.0/src/product-reviews) (Demo 2.2.0; not in 3.x)
