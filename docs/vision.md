@@ -41,6 +41,12 @@ The common answer in industry is an internal AI platform: a gateway that all AI 
 - Remediation. The SRE agent is read-only: it diagnoses and explains, it does not change the cluster.
 - Being a product or a framework other people depend on. Kade is a reference implementation and a lab.
 
+Decided against during the build (gap review of 16 December 2026), because they cost more than they teach:
+
+- Unit and snapshot tests for Helm templates (helm-unittest). `just render-tenants` (render plus kubeconform) and the CI smoke test cover the tenant chart.
+- One Argo CD AppProject per tenant. Tenants only supply values to a fixed chart, so the project boundary adds little; the `default` project's risk is accepted for v1.
+- Monitoring of Argo CD beyond one alert rule. The repo server's availability is one rule on the dashboard of issue #15, not a separate project.
+
 ## What v1 looks like when it is finished
 
 - `just up` starts **local mode** on a laptop (kind, simulated model servers, an external API for real answers), and `just cloud-up` / `just cloud-down` create and destroy **cloud mode** on EKS with a spot GPU.
