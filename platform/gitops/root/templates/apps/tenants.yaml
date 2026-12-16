@@ -1,0 +1,42 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: tenants
+  namespace: argocd
+  annotations:
+    # After the Gateway and the inference pool that tenant routes attach to.
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/VallejoM/kade.git
+        revision: "{{ .Values.revision }}"
+        files:
+          - path: tenants/*.yaml
+  template:
+    metadata:
+      name: 'tenant-{{`{{ .metadata.name }}`}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+    spec:
+      project: default
+      sources:
+        - repoURL: https://github.com/VallejoM/kade.git
+          targetRevision: "{{ .Values.revision }}"
+          path: platform/charts/tenant
+          helm:
+            releaseName: 'tenant-{{`{{ .metadata.name }}`}}'
+            valueFiles:
+              - '$values/tenants/{{`{{ .path.filename }}`}}'
+        - repoURL: https://github.com/VallejoM/kade.git
+          targetRevision: "{{ .Values.revision }}"
+          ref: values
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'tenant-{{`{{ .metadata.name }}`}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true

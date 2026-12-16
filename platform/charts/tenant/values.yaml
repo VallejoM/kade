@@ -1,0 +1,15 @@
+# Platform wiring. The tenant file (tenants/<name>.yaml) is the second values file and adds
+# apiVersion, kind, metadata and spec.
+gateway:
+  name: kade
+  namespace: kade-gateway
+  port: 80
+# Chat completions go to the AI backend, which counts tokens; the model list goes to the pool directly.
+# Alloy (#14) receives OTLP from tenants and scrapes their metrics from this namespace.
+observability:
+  namespace: kade-observability
+  otlpPorts: [4317, 4318]
+inference:
+  namespace: kade-inference
+  aiBackend: kade-default
+  pool: kade-default

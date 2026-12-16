@@ -19,7 +19,7 @@ The GenAI, provider-specific and MCP conventions moved out of the core repositor
 
 | Component | Emits | Notes |
 | --- | --- | --- |
-| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider) | Verify tenant or key identity on spans in M1 |
+| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider) | `kade.tenant.id` on spans and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing.attributes` and `frontend.metrics` in the gateway's `tracing` policy) |
 | vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Enable with the OTLP traces endpoint flag |
 | OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Keep the normalisation when routing through Alloy |
 | Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | OTLP over gRPC only |
@@ -55,7 +55,7 @@ Context propagation: W3C Trace Context and Baggage over HTTP; the MCP `_meta` fi
 | `kade.scenario.id` | Chaos and eval telemetry | Scenario that caused the incident |
 | `kade.eval.run_id` | Eval telemetry | Groups scores from one eval run |
 
-Tenant attribution: Alloy's Kubernetes attributes processor maps the namespace `tenant-<name>` to `kade.tenant.id`. Gateway telemetry gets the tenant from the key; if agentgateway does not expose it on spans, use its access logs and open an upstream issue.
+Tenant attribution: Alloy's Kubernetes attributes processor maps the namespace `tenant-<name>` to `kade.tenant.id`. Gateway telemetry gets the tenant from the key: each key carries `{"tenant": "<name>"}` as metadata, and the gateway policy adds it to every span and metric with the CEL expression `apiKey.tenant`. Requests rejected before authentication (401) have no tenant: spans omit the attribute and metrics label it `unknown`.
 
 ## Metrics
 

@@ -77,6 +77,8 @@ Use a plain Service in front of vLLM and keep KEDA; routing quality drops but no
 
 ## More information
 
+- The scaling signal is replaced by [ADR-0017](0017-scale-from-zero.md) (proposed): at zero replicas `vllm:num_requests_waiting` does not exist.
+
 - [Gateway API Inference Extension](https://gateway-api-inference-extension.sigs.k8s.io)
 - [llm-d optimized baseline guide](https://github.com/llm-d/llm-d/tree/main/guides/optimized-baseline) (formerly "intelligent inference scheduling")
 - [KEDA](https://keda.sh)
