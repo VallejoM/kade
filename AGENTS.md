@@ -79,7 +79,7 @@ Traps that have already cost time. Add one here when you hit a new one.
 - **Argo CD polls Git every two to three minutes.** A merged change is not in the cluster at once.
 - **Two policies on one target overwrite each other.** Per-tenant `AgentgatewayPolicy` resources attach to the tenant's HTTPRoute, never to the shared Gateway ([ADR-0015](docs/adr/0015-tenant-routes-in-platform-namespace.md)).
 - **A route straight to an InferencePool is plain HTTP.** The gateway reads no token usage, so token rate limits never fire and no `gen_ai.*` telemetry is emitted. Route LLM calls through an `AgentgatewayBackend` with `ai.provider.custom.backendRef` to the pool.
-- **Patching a resource by hand gets reverted.** To test a change live, turning off auto-sync on its Application is not enough: the ApplicationSet restores it, and the `argocd` and root Applications restore the ApplicationSet controller. Turn off auto-sync on `root-local` and `argocd` too, and turn it back on afterwards.
+- **Patching a resource by hand gets reverted.** To test a change live, turning off auto-sync on its Application is not enough: the ApplicationSet restores it, and the `argocd` and root Applications restore the ApplicationSet controller. In this order: turn off auto-sync on `root-local` and `argocd`, scale `argocd-applicationset-controller` to 0 and wait until its pod is gone, then turn off auto-sync on the tenant's Application. Reverse it afterwards.
 - **`Synced` does not mean healthy.** If the repo server is down, applications keep their last status.
 
 ## Definition of done for a task
