@@ -12,7 +12,6 @@ spec:
   limits:
     tokensPerMinute: 120000
     tokensPerDay: 5000000
-    maxConcurrentRequests: 32
   budget:
     externalTokensPerMonth: 2000000
     alertAtPercent: [50, 80, 100]

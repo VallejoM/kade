@@ -29,7 +29,6 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | Token rate limit per minute, input plus output tokens: 429 when exceeded | `spec.limits.tokensPerMinute` | M1 |
 | Daily token limit and monthly external budget | `spec.limits.tokensPerDay`, `spec.budget` | M1, with the global rate-limit service (#12) |
 | Default model route | `spec.models.default` | Not rendered in v0; clients send `model` |
-| Concurrency limit | `spec.limits.maxConcurrentRequests` | Not rendered in v0; agentgateway has no per-route concurrency limit that was found |
 | Gateway key as an external secret | `metadata.name` | M3 (local mode uses `just tenant-keys`) |
 | Request priority in the inference pool | `spec.priority` | M3 |
 | MCP server and tool allowlist | `spec.mcp` | M4 |
