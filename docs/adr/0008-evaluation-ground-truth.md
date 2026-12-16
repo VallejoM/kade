@@ -48,5 +48,7 @@ If live injection is too slow or costly, move the main dataset to recorded incid
 
 ## More information
 
+- How runs are executed: [ADR-0018](0018-inject-once-investigate-many.md) (proposed). How the scorer and the judge are validated: [ADR-0019](0019-validate-the-evaluator.md) (proposed).
+
 - [Introducing o11y-bench](https://grafana.com/blog/o11y-bench-open-benchmark-for-observability-agents/)
 - [Chaos Mesh](https://chaos-mesh.org)

@@ -28,3 +28,5 @@ Rules:
 | [0015](0015-tenant-routes-in-platform-namespace.md) | One route and one policy per tenant, in the gateway namespace | proposed |
 | [0016](0016-model-routing.md) | Route by model name with AgentgatewayModel, failover as a virtual model | proposed |
 | [0017](0017-scale-from-zero.md) | Wake vLLM from zero on the endpoint picker's flow-control queue | proposed |
+| [0018](0018-inject-once-investigate-many.md) | Inject each incident once, run every investigation against that window | proposed |
+| [0019](0019-validate-the-evaluator.md) | Validate the scorer with golden verdicts and the judge against hand labels before reporting | proposed |
