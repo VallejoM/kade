@@ -69,11 +69,16 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 | `"model": "kade-judge"` as `shop` | 403 |
 | More tokens than `tokensPerMinute` in a minute | 429 on the requests after the one that crossed the limit |
 | Any other path or method, for example `PUT .../chat/completions` or `/v1/chat/completions` without the tenant prefix | 404 |
+| `"stream": true` without `stream_options` | 200, and the last chunk carries `usage`: the gateway adds `include_usage` so streamed tokens count toward the limit |
+
+`just smoke` sends all of these, and CI runs it after `just up` ([`tests/smoke/gateway.sh`](../../../tests/smoke/gateway.sh)).
 
 ## Limits of v0
 
 - The rate limit is local: each gateway replica counts on its own, so two replicas allow twice the limit. The global rate-limit service (#12) fixes that and adds the daily and monthly windows, which local limits do not support.
 - Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
+- A streamed request is charged from its final `usage` chunk. If the client disconnects before that chunk, the request is not charged. Tested in kind: with streams cut after one second, the tenant reached 429 after 192 requests instead of 104, and about half of the cut streams were never charged. agentgateway v1.8.1 can charge input tokens at admission (`tokenize`), but only in its standalone config, not through the Kubernetes API.
+- Admission only checks that the bucket is not empty, and the bucket refills all at once every minute. Requests in flight when it empties are served in full, and a burst across a refill can pass up to about twice the limit.
 - `kade-eu` passes the allowlist but has no backend until #10.
 - A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 

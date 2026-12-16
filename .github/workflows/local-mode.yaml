@@ -1,7 +1,7 @@
 name: Local mode
 
-# Runs the same `just up` and `just down` a contributor runs on a laptop, with Argo CD
-# deploying the commit under test. Later M1 steps extend it into a smoke test.
+# Runs the same `just up`, `just smoke` and `just down` a contributor runs on a laptop, with
+# Argo CD deploying the commit under test.
 
 on:
   pull_request:
@@ -11,6 +11,7 @@ on:
       - platform/gitops/**
       - platform/charts/**
       - tenants/**
+      - tests/smoke/**
       - .github/workflows/local-mode.yaml
   push:
     branches: [main]
@@ -20,6 +21,7 @@ on:
       - platform/gitops/**
       - platform/charts/**
       - tenants/**
+      - tests/smoke/**
       - .github/workflows/local-mode.yaml
   workflow_dispatch:
 
@@ -69,11 +71,14 @@ jobs:
           start=$(date +%s)
           just up
           echo "Cluster ready in $(( $(date +%s) - start )) seconds" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test the tenant routes through the gateway
+        run: just smoke
       - name: Show what is running
         if: always()
         run: |
           kubectl get applications -n argocd -o wide || true
           kubectl get pods --all-namespaces -o wide
+          kubectl get agentgatewaypolicies,httproutes -n kade-gateway -o wide || true
       - name: Delete the cluster
         if: always()
         run: just down
