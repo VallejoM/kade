@@ -22,7 +22,7 @@ Rules:
 | [0009](0009-telemetry.md) | OpenTelemetry GenAI conventions, Alloy pipeline, Grafana Cloud backend | accepted |
 | [0010](0010-knowledge-service.md) | Read-only MCP servers for tools; `knowledge-mcp` over PostgreSQL and pgvector | accepted |
 | [0011](0011-delivery.md) | GitOps with Argo CD, Terraform, pinned supply chain | accepted |
-| [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | proposed |
+| [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | accepted |
 | [0013](0013-machine-checkable-labels.md) | Closed taxonomy and typed evidence matchers in incident labels | accepted |
 | [0014](0014-tenant-budgets-in-tokens.md) | Tenant budgets are enforced in tokens; EUR is reported, not enforced | accepted |
 | [0015](0015-tenant-routes-in-platform-namespace.md) | One route and one policy per tenant, in the gateway namespace | proposed |

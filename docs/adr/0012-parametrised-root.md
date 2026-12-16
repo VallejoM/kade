@@ -1,6 +1,6 @@
 # ADR-0012: Render the app-of-apps from a Helm chart parametrised by environment and revision
 
-- Status: proposed
+- Status: accepted
 - Deciders: Kade maintainers
 
 ## Context and problem statement
