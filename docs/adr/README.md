@@ -30,3 +30,4 @@ Rules:
 | [0017](0017-scale-from-zero.md) | Wake vLLM from zero on the endpoint picker's flow-control queue | proposed |
 | [0018](0018-inject-once-investigate-many.md) | Inject each incident once, run every investigation against that window | proposed |
 | [0019](0019-validate-the-evaluator.md) | Validate the scorer with golden verdicts and the judge against hand labels before reporting | proposed |
+| [0020](0020-otel-demo-version.md) | OpenTelemetry Demo 3.2.0 for the shop tenant; AI faults from the agent's flags | accepted |

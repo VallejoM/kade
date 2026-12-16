@@ -4,7 +4,7 @@ One file per tenant. Adding a tenant is a pull request; merging it lets Argo CD 
 
 | Tenant | Workload | Priority |
 | --- | --- | --- |
-| [`shop`](shop.yaml) | OpenTelemetry Demo: assistant and product reviews | interactive |
+| [`shop`](shop.yaml) | OpenTelemetry Demo: chatbot and agent | interactive |
 | [`sre`](sre.yaml) | `triage-agent` and HolmesGPT | interactive |
 | [`evals`](evals.yaml) | Eval harness and LLM judge | batch |
 | [`load`](load.yaml) | GuideLLM synthetic traffic | batch |
