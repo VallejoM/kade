@@ -32,7 +32,9 @@ Details in [docs/architecture.md](docs/architecture.md). Every technology choice
 
 ## Status
 
-**Pre-alpha.** Milestone M0 (foundations) is in place: vision, architecture and decisions. Progress is tracked in the [GitHub milestones](https://github.com/VallejoM/kade/milestones) and the [changelog](CHANGELOG.md).
+**Pre-alpha.** Release 0.2.0 runs in local mode only. `just up` creates a kind cluster, installs Argo CD and deploys the Gateway API and Inference Extension CRDs through an app-of-apps, at the Git revision you choose. `just down` deletes the cluster. Tenant files set budgets in tokens, and chaos scenarios and incident labels are checked against JSON schemas.
+
+Milestone M1 (local platform) is in progress, not finished. Workloads, dashboards, the knowledge base and Terraform are planned for later milestones. Progress is tracked in the [GitHub milestones](https://github.com/VallejoM/kade/milestones) and the [changelog](CHANGELOG.md).
 
 ## Principles
 
