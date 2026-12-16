@@ -12,3 +12,13 @@ spec:
       # OTLP gRPC endpoint that Alloy serves from issue #14. Until then spans are dropped.
       url: http://otlp.kade-observability.svc.cluster.local:4317
       randomSampling: "true"
+      attributes:
+        add:
+          # apiKey.tenant is the metadata `just tenant-keys` writes next to each key.
+          - name: kade.tenant.id
+            expression: apiKey.tenant
+    metrics:
+      attributes:
+        add:
+          - name: kade_tenant_id
+            expression: apiKey.tenant

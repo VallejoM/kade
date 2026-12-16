@@ -21,7 +21,7 @@
     <rect x="45" y="120" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
     <text x="57" y="143" font-size="13" font-weight="600" fill="#3C3489">shop</text>
     <text x="57" y="163">OpenTelemetry Demo: chatbot,</text>
-    <text x="57" y="181">LangGraph agent, product reviews</text>
+    <text x="57" y="181">LangGraph agent, MCP server</text>
     <rect x="45" y="208" width="220" height="78" rx="6" fill="#ffffff" stroke="#AFA9EC"/>
     <text x="57" y="231" font-size="13" font-weight="600" fill="#3C3489">sre</text>
     <text x="57" y="251">triage-agent (Pydantic AI)</text>

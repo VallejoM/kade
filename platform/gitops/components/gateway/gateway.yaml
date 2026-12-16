@@ -15,10 +15,5 @@ spec:
       port: 80
       allowedRoutes:
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: In
-                values:
-                  - kade-inference
+          # Only platform-owned routes: the tenant chart renders each tenant's route here, not in the tenant namespace.
+          from: Same

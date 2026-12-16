@@ -4,7 +4,7 @@ One file per tenant. Adding a tenant is a pull request; merging it lets Argo CD 
 
 | Tenant | Workload | Priority |
 | --- | --- | --- |
-| [`shop`](shop.yaml) | OpenTelemetry Demo: assistant and product reviews | interactive |
+| [`shop`](shop.yaml) | OpenTelemetry Demo: chatbot and agent | interactive |
 | [`sre`](sre.yaml) | `triage-agent` and HolmesGPT | interactive |
 | [`evals`](evals.yaml) | Eval harness and LLM judge | batch |
 | [`load`](load.yaml) | GuideLLM synthetic traffic | batch |
@@ -26,7 +26,6 @@ spec:
   limits:
     tokensPerMinute: 60000
     tokensPerDay: 2000000
-    maxConcurrentRequests: 16
   budget:
     externalTokensPerMonth: 3000000  # 0 blocks external models
     alertAtPercent: [50, 80, 100]
@@ -39,9 +38,19 @@ spec:
     ttftP95Seconds: 2
 ```
 
+## Calling the gateway
+
+Each tenant has its own route and key ([tenant chart](../platform/charts/tenant/README.md)). From an OpenAI-compatible client:
+
+| Setting | Value |
+| --- | --- |
+| Base URL | `http://kade.kade-gateway.svc.cluster.local/tenants/<name>/v1` |
+| API key | Secret `gateway-key`, key `api-key`, in `tenant-<name>`. Locally, also `KADE_TENANT_KEY_<NAME>` in `.env` |
+| Model | One of `models.allowed`; others get 403 |
+
 ## Limits and budget
 
-- `limits` cap throughput on all of the tenant's traffic, self-hosted included, to protect shared capacity.
+- `limits` cap throughput on all of the tenant's traffic, self-hosted included, to protect shared capacity. In M1, `tokensPerMinute` is enforced per gateway replica; `tokensPerDay` and the budget need the global rate-limit service (#12).
 - `budget.externalTokensPerMonth` caps input plus output tokens to external providers (`kade-eu`, `kade-judge`), failover included. `0` blocks external models. The gateway counts tokens, not money, so cost in EUR is reported on the dashboard, not enforced ([ADR-0014](../docs/adr/0014-tenant-budgets-in-tokens.md)).
 - `models.default` must be one of `models.allowed`.
 

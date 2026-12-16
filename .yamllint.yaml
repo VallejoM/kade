@@ -1,8 +1,9 @@
 extends: default
 
-# Helm control structures are not YAML; the Local mode job renders this file.
+# Helm control structures are not YAML; the Local mode job renders these files.
 ignore: |
   platform/gitops/root/templates/root.yaml
+  platform/charts/*/templates/
 
 rules:
   line-length: disable
