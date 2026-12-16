@@ -77,7 +77,8 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 
 - The rate limit is local: each gateway replica counts on its own, so two replicas allow twice the limit. The global rate-limit service (#12) fixes that and adds the daily and monthly windows, which local limits do not support.
 - Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
-- A streamed request counts its tokens from the final `usage` chunk. If the client disconnects before that chunk, agentgateway v1.8.1 charges what it has seen so far, which can be nothing (read in its code, not tested).
+- A streamed request is charged from its final `usage` chunk. If the client disconnects before that chunk, the request is not charged. Tested in kind: with streams cut after one second, the tenant reached 429 after 192 requests instead of 104, and about half of the cut streams were never charged. agentgateway v1.8.1 can charge input tokens at admission (`tokenize`), but only in its standalone config, not through the Kubernetes API.
+- Admission only checks that the bucket is not empty, and the bucket refills all at once every minute. Requests in flight when it empties are served in full, and a burst across a refill can pass up to about twice the limit.
 - `kade-eu` passes the allowlist but has no backend until #10.
 - A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 
