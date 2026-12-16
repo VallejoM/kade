@@ -24,6 +24,11 @@ clusterMetrics:
 annotationAutodiscovery:
   enabled: true
   collector: alloy
+  # The chart reads k8s.grafana.com/* by default; upstream charts in Kade set the common prometheus.io/* ones.
+  annotations:
+    scrape: prometheus.io/scrape
+    metricsPath: prometheus.io/path
+    metricsPortNumber: prometheus.io/port
 
 # The OTLP receiver behind the `otlp` Service that the gateway and the endpoint picker export to.
 applicationObservability:
