@@ -12,6 +12,10 @@ spec:
       kade/model: kade-default
   template:
     metadata:
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
       labels:
         app.kubernetes.io/name: llm-d-inference-sim
         kade/model: kade-default

@@ -77,7 +77,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | Gateway API Inference Extension CRDs | `v1.6.2` | `platform/gitops/root/templates/apps/gateway-api-crds.yaml` | M1 |
 | llm-d router (endpoint picker) | chart `llm-d-router-gateway` v1.1.0 from `ghcr.io/llm-d/charts`; `ghcr.io/llm-d/llm-d-router-endpoint-picker` v1.1.0 by digest | `platform/gitops/root/templates/apps/inference-router.yaml`, `platform/gitops/components/inference-router/values.yaml` | M1 |
 | llm-d-inference-sim | `v1.2.0` by digest | `platform/gitops/components/inference-sim/deployment.yaml` | M1 |
-| Grafana Alloy / k8s-monitoring chart | | `platform/gitops` | M1 |
+| Grafana Alloy / k8s-monitoring chart | chart `k8s-monitoring` 4.6.4 (alloy-operator 0.11.0); `grafana/alloy` v1.23.0, `grafana/alloy-operator` 1.17.0 and `kube-state-metrics` v2.21.0 by digest | `platform/gitops/root/templates/apps/observability.yaml`, `platform/gitops/components/observability/values.yaml` | M1 |
 | OpenTelemetry GenAI semantic conventions | commit | `docs/observability.md` | M1 |
 | OpenTelemetry Demo | | `workloads/shop` | M2 |
 | EKS / Kubernetes | | `platform/infra/terraform` | M3 |

@@ -101,6 +101,7 @@ up: doctor
     kubectl wait --for=condition=Ready nodes --all --timeout=180s
     kubectl get nodes -L kade/pool
     just argocd-bootstrap
+    just grafana-cloud-secret
     just argocd-wait
     just tenant-keys
 
@@ -146,6 +147,27 @@ argocd-wait timeout="600":
       fi
       sleep 10
     done
+
+# Create the Secret Alloy reads to export to Grafana Cloud, from GRAFANA_CLOUD_* in .env
+grafana-cloud-secret:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    touch .env
+    get() { sed -n "s/^$1=//p" .env | tail -1; }
+    url=$(get GRAFANA_CLOUD_OTLP_ENDPOINT); user=$(get GRAFANA_CLOUD_INSTANCE_ID); token=$(get GRAFANA_CLOUD_TOKEN)
+    if [ -z "$url" ] || [ -z "$user" ] || [ -z "$token" ]; then
+      # Alloy does not start without the Secret, so CI and new clones get one that points nowhere.
+      echo "GRAFANA_CLOUD_OTLP_ENDPOINT, GRAFANA_CLOUD_INSTANCE_ID or GRAFANA_CLOUD_TOKEN is missing in .env: Alloy runs but drops all telemetry."
+      url="http://127.0.0.1:9"; user="none"; token="none"
+    fi
+    kubectl create namespace kade-observability --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    # Through files, not --from-literal, so the token is not in the process list.
+    kubectl create secret generic grafana-cloud -n kade-observability \
+      --from-file=url=<(printf '%s' "$url") \
+      --from-file=username=<(printf '%s' "$user") \
+      --from-file=password=<(printf '%s' "$token") \
+      --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+    echo "Secret grafana-cloud in kade-observability is up to date."
 
 # Give every deployed tenant a gateway key, kept in .env and generated on first use; remove keys of deleted tenants
 tenant-keys:

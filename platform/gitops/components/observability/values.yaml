@@ -1,0 +1,74 @@
+cluster:
+  name: kade-local
+
+destinations:
+  grafanaCloud:
+    type: otlp
+    protocol: http
+    # The endpoint, instance ID and token come from .env through `just grafana-cloud-secret`.
+    urlFrom: convert.nonsensitive(remote.kubernetes.secret.grafanacloud.data["url"])
+    auth:
+      type: basic
+    secret:
+      create: false
+      name: grafana-cloud
+      namespace: kade-observability
+    logs:
+      enabled: false
+
+clusterMetrics:
+  enabled: true
+  collector: alloy
+
+# Scrapes pods with prometheus.io/* annotations: the gateway proxy and controller, the endpoint picker and the simulator.
+annotationAutodiscovery:
+  enabled: true
+  collector: alloy
+
+# The OTLP receiver behind the `otlp` Service that the gateway and the endpoint picker export to.
+applicationObservability:
+  enabled: true
+  collector: alloy
+  receivers:
+    otlp:
+      grpc:
+        enabled: true
+      http:
+        enabled: true
+  logs:
+    enabled: false
+
+telemetryServices:
+  kube-state-metrics:
+    deploy: true
+    image:
+      # renovate: datasource=docker depName=registry.k8s.io/kube-state-metrics/kube-state-metrics
+      tag: "v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47"
+    nodeSelector:
+      kade/pool: platform
+
+# One collector does everything in local mode.
+collectors:
+  alloy:
+    presets: [singleton, small, otel-receiver]
+    extraService:
+      enabled: true
+      fullname: otlp
+    image:
+      # Separate fields: the chart copies the tag into a label, where `@sha256:` is invalid.
+      # renovate: datasource=docker depName=docker.io/grafana/alloy
+      tag: v1.23.0
+      digest: sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
+    controller:
+      nodeSelector:
+        kade/pool: platform
+
+alloy-operator:
+  image:
+    # renovate: datasource=docker depName=ghcr.io/grafana/alloy-operator
+    tag: "1.17.0@sha256:b4e6e74d3d48edd2387bd5655de0ce264c3ea33d7182fe7fe9a8470be2c90e25"
+  nodeSelector:
+    kade/pool: platform
+  # Off: in Argo CD 3.6 the pre-delete hook did not run, and the finalizer the post-install hook adds blocked deletion.
+  waitForAlloyRemoval:
+    enabled: false

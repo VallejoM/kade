@@ -34,3 +34,20 @@ configs:
         end
       end
       return hs
+    # The alloy-operator installs each Alloy resource as a Helm release; without this, a failed release still shows Healthy.
+    resource.customizations.health.collectors.grafana.com_Alloy: |
+      local conditions = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        conditions = obj.status.conditions
+      end
+      for _, c in ipairs(conditions) do
+        if (c.type == "ReleaseFailed" or c.type == "Irreconcilable") and c.status == "True" then
+          return {status = "Degraded", message = c.message}
+        end
+      end
+      for _, c in ipairs(conditions) do
+        if c.type == "Deployed" and c.status == "True" then
+          return {status = "Healthy", message = c.reason}
+        end
+      end
+      return {status = "Progressing", message = "Waiting for the alloy-operator to install the release"}
