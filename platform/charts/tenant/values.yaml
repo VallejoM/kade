@@ -1,0 +1,9 @@
+# Platform wiring. The tenant file (tenants/<name>.yaml) is the second values file and adds
+# apiVersion, kind, metadata and spec.
+gateway:
+  name: kade
+  namespace: kade-gateway
+  port: 80
+inferencePool:
+  name: kade-default
+  namespace: kade-inference

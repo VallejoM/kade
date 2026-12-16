@@ -3,24 +3,74 @@
 Turns one tenant file from [`tenants/`](../../../tenants/README.md) into everything a tenant needs. This is the "platform as a product" layer: onboarding is a pull request.
 
 - Milestone: M1 (v0), M6 (v1)
-- Reuses: agentgateway policy resources, External Secrets, Grafana alerting and dashboards as code
+- Reuses: agentgateway policy resources, an Argo CD ApplicationSet, External Secrets (cloud, M3), Grafana alerting and dashboards as code
 - Builds: the chart itself
+
+## How it is deployed
+
+The `tenants` ApplicationSet ([`root/templates/apps/tenants.yaml`](../../gitops/root/templates/apps/tenants.yaml)) creates one Application, `tenant-<name>`, for every `tenants/*.yaml`. Each Application renders this chart with the tenant file as a values file. Deleting the file deletes the Application and everything it rendered. The file name must match `metadata.name`; `just render-tenants` checks it.
+
+Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-routes-in-platform-namespace.md)):
+
+| Namespace | Resources | Owner |
+| --- | --- | --- |
+| `tenant-<name>` | Namespace, NetworkPolicies, the workload's key (`gateway-key`) | The tenant runs workloads here |
+| `kade-gateway` | HTTPRoute `tenant-<name>`, AgentgatewayPolicy `tenant-<name>`, the gateway's copy of the key (`tenant-<name>-key`) | Platform only. A tenant cannot edit its own limits |
 
 ## Renders
 
 | Resource | From tenant field | Milestone |
 | --- | --- | --- |
-| Namespace `tenant-<name>` with labels | `metadata.name` | M1 |
-| NetworkPolicy: egress only to the gateway and DNS | always | M1 |
-| Gateway key for the tenant (as an external secret) | `metadata.name` | M1 |
-| Model allowlist and default model route | `spec.models` | M1 |
-| Token rate limit and token budget | `spec.limits`, `spec.budget` | M1 |
+| Namespace `tenant-<name>`, label `kade/tenant`, Pod Security `restricted` | `metadata.name` | M1 |
+| NetworkPolicy: deny all, then egress only to DNS and the gateway proxy | always | M1 |
+| HTTPRoute `/tenants/<name>/v1` to the `kade-default` InferencePool, rewritten to `/v1` | `metadata.name` | M1 |
+| API key authentication against the tenant's key | `metadata.name` | M1 |
+| Model allowlist: a POST whose `model` is not listed gets 403 | `spec.models.allowed` | M1 |
+| Token rate limit per minute, input plus output tokens: 429 when exceeded | `spec.limits.tokensPerMinute` | M1 |
+| Daily token limit and monthly external budget | `spec.limits.tokensPerDay`, `spec.budget` | M1, with the global rate-limit service (#12) |
+| Default model route | `spec.models.default` | Not rendered in v0; clients send `model` |
+| Concurrency limit | `spec.limits.maxConcurrentRequests` | Not rendered in v0; agentgateway has no per-route concurrency limit that was found |
+| Gateway key as an external secret | `metadata.name` | M3 (local mode uses `just tenant-keys`) |
 | Request priority in the inference pool | `spec.priority` | M3 |
 | MCP server and tool allowlist | `spec.mcp` | M4 |
 | Content capture setting in the telemetry pipeline | `spec.telemetry.captureContent` | M2 |
 | Budget alerts at the configured thresholds | `spec.budget.alertAtPercent` | M6 |
 | SLO and burn-rate alerts | `spec.slo` | M6 |
 | Tenant dashboard | always | M6 |
+
+## Keys
+
+Keys never come from Git. `just tenant-keys` (run by `just up`) does this for every namespace labelled `kade/tenant`:
+
+1. Reads `KADE_TENANT_KEY_<NAME>` from `.env`, or generates a random key and appends it.
+2. Writes the key to `kade-gateway/tenant-<name>-key` as `{"key": ..., "metadata": {"tenant": "<name>"}}`, the format agentgateway reads. The metadata is available to policies as `apiKey.tenant`.
+3. Writes the raw key to `tenant-<name>/gateway-key` (key `api-key`) for the workload.
+4. Deletes gateway keys whose tenant namespace no longer exists.
+
+Until the keys exist, the tenant's route has no valid key and rejects every request. Rotate a key by changing or deleting its line in `.env` and running `just tenant-keys` again.
+
+## Trying it
+
+```bash
+kubectl port-forward -n kade-gateway svc/kade 8080:80
+KEY=$(sed -n 's/^KADE_TENANT_KEY_SHOP=//p' .env)
+curl -s localhost:8080/tenants/shop/v1/chat/completions \
+  -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"model": "kade-default", "messages": [{"role": "user", "content": "hello"}]}'
+```
+
+| Request | Expected |
+| --- | --- |
+| No key, or another tenant's key | 401 |
+| `"model": "kade-judge"` as `shop` | 403 |
+| More tokens than `tokensPerMinute` in a minute | 429 on the requests after the one that crossed the limit |
+
+## Limits of v0
+
+- The rate limit is local: each gateway replica counts on its own, so two replicas allow twice the limit. The global rate-limit service (#12) fixes that and adds the daily and monthly windows, which local limits do not support.
+- Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
+- `kade-eu` passes the allowlist but has no backend until #10.
+- A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 
 ## Done when
 

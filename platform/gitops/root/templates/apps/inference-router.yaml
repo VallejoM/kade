@@ -12,7 +12,7 @@ spec:
       chart: llm-d-router-gateway
       targetRevision: v1.1.0
       helm:
-        # The release name is the InferencePool name that the HTTPRoute in components/inference-sim/ references.
+        # The release name is the InferencePool name that tenant routes and the ReferenceGrant in components/inference-sim/ reference.
         releaseName: kade-default
         valueFiles:
           - $values/platform/gitops/components/inference-router/values.yaml

@@ -1,0 +1,14 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: ReferenceGrant
+metadata:
+  name: tenant-routes
+spec:
+  # Tenant routes live in kade-gateway and point at the pool here.
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: kade-gateway
+  to:
+    - group: inference.networking.k8s.io
+      kind: InferencePool
+      name: kade-default

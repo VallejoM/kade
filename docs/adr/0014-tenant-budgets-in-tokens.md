@@ -28,7 +28,8 @@ How agentgateway enforces it (checked in the [budget and spend limits docs](http
 
 - An `AgentgatewayPolicy` with `traffic.rateLimit.global` and descriptors with `unit: Tokens` debits input plus output tokens per request. Cached input tokens count.
 - Descriptors are CEL expressions, for example the tenant's API key metadata. The limits themselves live in the rate-limit server's configuration.
-- Local rate limits count requests, not tokens, apply per gateway replica and go up to hours only. Token budgets need the global rate-limit service (#12).
+- Local rate limits can count tokens too, but they apply per gateway replica and their longest window is an hour. Daily and monthly token budgets need the global rate-limit service (#12).
+- Correction (#11): this ADR first said that local rate limits count only requests, as the budget limits page says. The v1.8.1 API disagrees: `LocalRateLimit.tokens` is the "number of LLM tokens per unit of time", input plus output. The decision does not change; `limits.tokensPerMinute` is enforced locally by the tenant chart.
 - Over the limit, the gateway answers 429.
 
 Schema:
