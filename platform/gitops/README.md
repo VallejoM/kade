@@ -21,7 +21,8 @@ gitops/
       agentgateway-crds.yaml agentgateway's own CRDs (AgentgatewayParameters, AgentgatewayPolicy, ...)
       agentgateway.yaml      agentgateway control plane, values in components/agentgateway/
       gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
-      inference-sim.yaml     one simulated model server behind the Gateway, from components/inference-sim/
+      inference-sim.yaml     two simulated model servers and the /v1 route to their pool, from components/inference-sim/
+      inference-router.yaml  InferencePool and llm-d endpoint picker for kade-default, values in components/inference-router/
   components/            Helm values and plain manifests that the Applications above read
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
 ```
@@ -59,7 +60,16 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | `AgentgatewayParameters` with a `ClusterIP` Service | `components/gateway/` | kind has no load balancer, so a `LoadBalancer` Service never gets an address and the Gateway never becomes `Programmed`. `addresses[].routability: Cluster` would be the standard way, but it is experimental in Gateway API 1.7. |
 | `allowedRoutes` limited to listed namespaces | `components/gateway/gateway.yaml` | Only namespaces on the list can attach routes; tenants are added by the tenant chart (#11). |
 | Tracing policy to `otlp.kade-observability` | `components/gateway/tracing.yaml` | The gateway samples every request and exports OTLP gRPC. Alloy (#14) must serve that address; until then spans are dropped. Metrics need nothing: the proxy serves Prometheus on `:15020/metrics` with `prometheus.io/*` annotations. |
-| `inferenceExtension.enabled: true` | `components/agentgateway/values.yaml` | The controller watches `InferencePool` and calls the endpoint picker. Issue #9 adds the pool. |
+| `inferenceExtension.enabled: true` | `components/agentgateway/values.yaml` | The controller watches `InferencePool` and calls the endpoint picker for every request to a pool. |
+| Chart `llm-d-router-gateway`, not `llm-d-router-standalone` | `inference-router` | Gateway mode: agentgateway is the proxy and asks the endpoint picker over ext_proc. Standalone mode adds an Envoy sidecar, a second proxy Kade does not need. |
+| Pool and picker in their own Application | `inference-router` | The picker is upstream software with its own version; the simulators become vLLM in M3 and the pool stays. |
+| HTTPRoute kept in this repository, `httpRoute.create: false` | `components/inference-sim/httproute.yaml` | The chart's route matches `/` and has no namespace for the parent; Kade's route matches `/v1` on the shared Gateway in `kade-gateway`. |
+| `failureMode: FailOpen` | `components/inference-router/values.yaml` | If the picker is down, the gateway still sends requests to a ready pod. Routing gets worse, the service stays up. The `platform-epp-down` scenario measures it. |
+| Chart's default scheduler profile | `components/inference-router/values.yaml` | Queue (weight 2), KV-cache utilisation (2) and prefix-cache (3) scorers. Upstream recommends `optimized-baseline` (prefix affinity and token load), whose affinity threshold is calibrated for an H100; revisit with vLLM in M3. Trap: a burst of short, similar prompts all goes to one pod. The burst arrives before the scraped queue metrics change, so only the prefix-cache score differs and it favours the pod that took the first request. Test the spread with distinct, long prompts in waves. |
+| Endpoint picker log level `v: 4` | `components/inference-router/values.yaml` | Level 3 logs the chosen endpoint per request (`Request handled`); level 4 adds every candidate's score. Too verbose for production, right for learning. |
+| Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy (#14) scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
+| Simulator: `--max-num-seqs 4`, 200 ms to first token, 20 ms per token | `components/inference-sim/deployment.yaml` | A few parallel requests fill a replica, so `vllm:num_requests_waiting` rises and the picker has a difference to score. With zero latency every replica looks idle. |
+| No Service for the simulators | `components/inference-sim/` | The InferencePool selects the pods by label; the gateway does not use a Service. |
 | `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
 | Dex and notifications off | `argocd-values.yaml` | No SSO in v1; alerts come from Grafana, not Argo CD. |
 | ApplicationSet controller on | `argocd-values.yaml` | Tenants are rendered by an ApplicationSet, one per file in `tenants/`. |

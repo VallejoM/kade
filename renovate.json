@@ -54,6 +54,14 @@
         "ghcr.io/agentgateway/**"
       ],
       "groupName": "agentgateway"
+    },
+    {
+      "description": "The llm-d router chart and endpoint picker image share one version",
+      "matchPackageNames": [
+        "llm-d-router-gateway",
+        "ghcr.io/llm-d/llm-d-router-endpoint-picker"
+      ],
+      "groupName": "llm-d-router"
     }
   ],
   "customManagers": [

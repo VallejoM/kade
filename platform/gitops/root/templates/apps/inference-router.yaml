@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: inference-router
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: ghcr.io/llm-d/charts
+      chart: llm-d-router-gateway
+      targetRevision: v1.1.0
+      helm:
+        # The release name is the InferencePool name that the HTTPRoute in components/inference-sim/ references.
+        releaseName: kade-default
+        valueFiles:
+          - $values/platform/gitops/components/inference-router/values.yaml
+    - repoURL: https://github.com/VallejoM/kade.git
+      targetRevision: "{{ .Values.revision }}"
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kade-inference
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
