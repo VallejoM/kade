@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tenant
+description: Renders one Kade tenant file into the platform resources for that tenant.
+type: application
+version: 0.1.0

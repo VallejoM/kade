@@ -8,6 +8,11 @@ kind_version := trim(read("platform/local/kind-version"))
 kind_node_image := "kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5"
 cluster := "kade"
 helm_version := trim(read("platform/local/helm-version"))
+kubeconform_version := trim(read("platform/local/kubeconform-version"))
+# Kubernetes version of kind_node_image, for schema validation.
+kubernetes_version := "1.37.0"
+# JSON schemas for CRDs (Gateway API, agentgateway, Argo CD), pinned to a commit of datreeio/CRDs-catalog.
+crd_schemas := "https://raw.githubusercontent.com/datreeio/CRDs-catalog/c8d113b36f975e6aa942b34a80a2074d242dea08/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
 # Git revision that Argo CD deploys: a branch, tag or commit SHA that exists on GitHub.
 revision := env("KADE_REVISION", "main")
@@ -34,6 +39,23 @@ lint:
 # Validate tenant files against the schema
 validate-tenants:
     pre-commit run check-jsonschema --all-files
+
+# Lint the tenant chart and render it for every tenant file, validating the output against Kubernetes and CRD schemas
+render-tenants:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v kubeconform >/dev/null || { echo "missing: kubeconform {{ kubeconform_version }} (go install github.com/yannh/kubeconform/cmd/kubeconform@{{ kubeconform_version }})"; exit 1; }
+    for f in tenants/*.yaml; do
+      name=$(basename "$f" .yaml)
+      if ! grep -qx "  name: ${name}" "$f"; then
+        echo "$f: metadata.name must be '${name}', the file name"
+        exit 1
+      fi
+      helm lint --strict --quiet platform/charts/tenant --values "$f" >&2
+      helm template "tenant-${name}" platform/charts/tenant --values "$f"
+      echo "---"
+    done | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
+      -schema-location default -schema-location '{{ crd_schemas }}' -
 
 # Check the tools that local mode needs
 doctor:
@@ -79,6 +101,7 @@ up: doctor
     kubectl get nodes -L kade/pool
     just argocd-bootstrap
     just argocd-wait
+    just tenant-keys
 
 # Install Argo CD once and apply the root Application. Safe to run again.
 argocd-bootstrap:
@@ -121,6 +144,35 @@ argocd-wait timeout="600":
         exit 1
       fi
       sleep 10
+    done
+
+# Give every deployed tenant a gateway key, kept in .env and generated on first use; remove keys of deleted tenants
+tenant-keys:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    touch .env
+    for t in $(kubectl get namespaces -l kade/tenant -o jsonpath='{.items[*].metadata.name}'); do
+      t="${t#tenant-}"
+      var="KADE_TENANT_KEY_$(tr 'a-z-' 'A-Z_' <<<"$t")"
+      key=$(sed -n "s/^${var}=//p" .env | tail -1)
+      if [ -z "$key" ]; then
+        key="kade-$(openssl rand -hex 32)"
+        echo "${var}=${key}" >> .env
+      fi
+      # Through files, not --from-literal, so the key is not in the process list.
+      kubectl create secret generic "tenant-${t}-key" -n kade-gateway \
+        --from-file="${t}"=<(printf '{"key":"%s","metadata":{"tenant":"%s"}}' "$key" "$t") \
+        --dry-run=client -o yaml | kubectl label --local -f - kade/tenant="$t" -o yaml | kubectl apply -f - >/dev/null
+      kubectl create secret generic gateway-key -n "tenant-${t}" \
+        --from-file=api-key=<(printf '%s' "$key") \
+        --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+      echo "tenant ${t}: key in .env as ${var}"
+    done
+    for s in $(kubectl get secrets -n kade-gateway -l kade/tenant -o jsonpath='{.items[*].metadata.name}'); do
+      t="${s#tenant-}"; t="${t%-key}"
+      if ! kubectl get namespace "tenant-${t}" >/dev/null 2>&1; then
+        kubectl delete secret "$s" -n kade-gateway
+      fi
     done
 
 # Install or repair Argo CD with Helm, bypassing Git. Use when Argo CD cannot fix itself.

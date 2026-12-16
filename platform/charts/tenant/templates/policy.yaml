@@ -1,0 +1,28 @@
+{{- $name := include "tenant.name" . }}
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: tenant-{{ $name }}
+  namespace: {{ .Values.gateway.namespace }}
+  labels:
+    {{- include "tenant.labels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: tenant-{{ $name }}
+  traffic:
+    apiKeyAuthentication:
+      mode: Strict
+      # Created from .env by `just tenant-keys`, never rendered from Git.
+      secretRef:
+        name: tenant-{{ $name }}-key
+    authorization:
+      action: Require
+      policy:
+        matchExpressions:
+          - {{ printf "request.method != \"POST\" || json(request.body).model in %s" (toJson .Values.spec.models.allowed) | quote }}
+    rateLimit:
+      local:
+        - tokens: {{ .Values.spec.limits.tokensPerMinute }}
+          unit: Minutes

@@ -19,7 +19,7 @@ Folders marked *planned* hold only a README until their milestone.
 | `evals/` | Incident label schema and examples |
 | `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
 | `tests/schemas/` | Invalid fixtures that each schema must reject |
-| `platform/charts/tenant/` | *Planned, M1:* chart that renders a tenant file into platform resources |
+| `platform/charts/tenant/` | Chart that renders a tenant file into platform resources, one Argo CD Application per tenant |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
 | `workloads/` | *Planned, M2 to M5:* shop values, `triage-agent`, `knowledge-mcp`, load profiles |
 | `dashboards/`, `knowledge/` | *Planned:* Grafana dashboards as code; runbooks and postmortems |
@@ -34,6 +34,8 @@ just doctor     # check the tools local mode needs
 just up         # create the kind cluster, install Argo CD, sync and wait until everything is Synced and Healthy
                 # KADE_REVISION=<branch or SHA> just up deploys that revision instead of main
 just down       # delete it
+just tenant-keys      # create or rotate tenant gateway keys from .env (part of just up)
+just render-tenants   # render the tenant chart for every tenant and validate it with kubeconform
 ```
 
 `just cloud-up`, `just chaos` and `just eval` are placeholders until their milestones.
@@ -75,6 +77,9 @@ Traps that have already cost time. Add one here when you hit a new one.
 - **An empty key in Helm values is null.** `redis:` with nothing under it drops all of the chart's defaults for that key. Delete the key or give it content.
 - **Run Helm only once.** After `just up` Argo CD owns its own resources; a second `helm upgrade` fights it. Use `just argocd-reinstall` only to repair.
 - **Argo CD polls Git every two to three minutes.** A merged change is not in the cluster at once.
+- **Two policies on one target overwrite each other.** Per-tenant `AgentgatewayPolicy` resources attach to the tenant's HTTPRoute, never to the shared Gateway ([ADR-0015](docs/adr/0015-tenant-routes-in-platform-namespace.md)).
+- **A route straight to an InferencePool is plain HTTP.** The gateway reads no token usage, so token rate limits never fire and no `gen_ai.*` telemetry is emitted. Route LLM calls through an `AgentgatewayBackend` with `ai.provider.custom.backendRef` to the pool.
+- **Patching a resource by hand gets reverted.** To test a change live, turning off auto-sync on its Application is not enough: the ApplicationSet restores it, and the `argocd` and root Applications restore the ApplicationSet controller. In this order: turn off auto-sync on `root-local` and `argocd`, scale `argocd-applicationset-controller` to 0 and wait until its pod is gone, then turn off auto-sync on the tenant's Application. Reverse it afterwards.
 - **`Synced` does not mean healthy.** If the repo server is down, applications keep their last status.
 
 ## Definition of done for a task
