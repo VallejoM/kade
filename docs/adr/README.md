@@ -25,3 +25,5 @@ Rules:
 | [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | proposed |
 | [0013](0013-machine-checkable-labels.md) | Closed taxonomy and typed evidence matchers in incident labels | accepted |
 | [0014](0014-tenant-budgets-in-tokens.md) | Tenant budgets are enforced in tokens; EUR is reported, not enforced | accepted |
+| [0018](0018-inject-once-investigate-many.md) | Inject each incident once, run every investigation against that window | proposed |
+| [0019](0019-validate-the-evaluator.md) | Validate the scorer with golden verdicts and the judge against hand labels before reporting | proposed |
