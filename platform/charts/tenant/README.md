@@ -23,7 +23,7 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | --- | --- | --- |
 | Namespace `tenant-<name>`, label `kade/tenant`, Pod Security `restricted` | `metadata.name` | M1 |
 | NetworkPolicy: deny all, then egress only to DNS and the gateway proxy | always | M1 |
-| HTTPRoute `/tenants/<name>/v1` to the `kade-default` InferencePool, rewritten to `/v1` | `metadata.name` | M1 |
+| HTTPRoute with two rules: `POST /tenants/<name>/v1/chat/completions` to the `kade-default` AI backend, `GET /tenants/<name>/v1/models` to the InferencePool. Anything else is 404 | `metadata.name` | M1 |
 | API key authentication against the tenant's key | `metadata.name` | M1 |
 | Model allowlist: a POST whose `model` is not listed gets 403 | `spec.models.allowed` | M1 |
 | Token rate limit per minute, input plus output tokens: 429 when exceeded | `spec.limits.tokensPerMinute` | M1 |
@@ -38,6 +38,10 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | SLO and burn-rate alerts | `spec.slo` | M6 |
 | Tenant dashboard | always | M6 |
 
+## Why the AI backend
+
+A route straight to an InferencePool is plain HTTP for agentgateway: it picks the endpoint but does not parse the LLM API. It reads no token usage, so a token rate limit never fires, and it emits no `gen_ai.*` telemetry. Chat completions therefore go to the `AgentgatewayBackend` `kade-default` in `kade-inference` (`ai.provider.custom` with the pool as `backendRef`), which still asks the endpoint picker for the pod. That backend has no models format, so `GET /models` goes to the pool directly. Tested in kind: 429 after the limit with the AI backend, never without it.
+
 ## Keys
 
 Keys never come from Git. `just tenant-keys` (run by `just up`) does this for every namespace labelled `kade/tenant`:
@@ -47,7 +51,7 @@ Keys never come from Git. `just tenant-keys` (run by `just up`) does this for ev
 3. Writes the raw key to `tenant-<name>/gateway-key` (key `api-key`) for the workload.
 4. Deletes gateway keys whose tenant namespace no longer exists.
 
-Until the keys exist, the tenant's route has no valid key and rejects every request. Rotate a key by changing or deleting its line in `.env` and running `just tenant-keys` again.
+Until the keys exist, the tenant's route rejects every request with 401: a policy whose key Secret is missing stays attached as `PartiallyValid` and fails closed (tested in kind). Rotate a key by changing or deleting its line in `.env` and running `just tenant-keys` again.
 
 ## Trying it
 
@@ -64,6 +68,7 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 | No key, or another tenant's key | 401 |
 | `"model": "kade-judge"` as `shop` | 403 |
 | More tokens than `tokensPerMinute` in a minute | 429 on the requests after the one that crossed the limit |
+| Any other path or method, for example `PUT .../chat/completions` or `/v1/chat/completions` without the tenant prefix | 404 |
 
 ## Limits of v0
 

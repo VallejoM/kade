@@ -21,7 +21,7 @@ gitops/
       agentgateway-crds.yaml agentgateway's own CRDs (AgentgatewayParameters, AgentgatewayPolicy, ...)
       agentgateway.yaml      agentgateway control plane, values in components/agentgateway/
       gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
-      inference-sim.yaml     two simulated model servers and the ReferenceGrant for tenant routes, from components/inference-sim/
+      inference-sim.yaml     two simulated model servers, the kade-default AI backend and the ReferenceGrant for tenant routes, from components/inference-sim/
       inference-router.yaml  InferencePool and llm-d endpoint picker for kade-default, values in components/inference-router/
       tenants.yaml           ApplicationSet: one tenant chart (platform/charts/tenant) per file in tenants/
   components/            Helm values and plain manifests that the Applications above read
@@ -64,7 +64,8 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | `inferenceExtension.enabled: true` | `components/agentgateway/values.yaml` | The controller watches `InferencePool` and calls the endpoint picker for every request to a pool. |
 | Chart `llm-d-router-gateway`, not `llm-d-router-standalone` | `inference-router` | Gateway mode: agentgateway is the proxy and asks the endpoint picker over ext_proc. Standalone mode adds an Envoy sidecar, a second proxy Kade does not need. |
 | Pool and picker in their own Application | `inference-router` | The picker is upstream software with its own version; the simulators become vLLM in M3 and the pool stays. |
-| Chart default `httpRoute.create: false`, routes per tenant only | `inference-router`, tenant chart | The chart's route matches `/` without authentication. Every route to the pool belongs to a tenant and requires its key; there is no open `/v1`. `components/inference-sim/referencegrant.yaml` lets routes in `kade-gateway` reference the pool. |
+| Chart default `httpRoute.create: false`, routes per tenant only | `inference-router`, tenant chart | The chart's route matches `/` without authentication. Every route to the pool belongs to a tenant and requires its key; there is no open `/v1`. `components/inference-sim/referencegrant.yaml` lets routes in `kade-gateway` reference the pool and the AI backend. |
+| `AgentgatewayBackend` `kade-default` (`ai.provider.custom`, pool as `backendRef`, no `model`) | `components/inference-sim/ai-backend.yaml` | Only an AI backend makes the gateway read token usage, so token rate limits and `gen_ai.*` telemetry need it. A `model` field would replace the model the client asked for. `backendRef` is namespace-local, so the backend lives in `kade-inference`. |
 | `failureMode: FailOpen` | `components/inference-router/values.yaml` | If the picker is down, the gateway still sends requests to a ready pod. Routing gets worse, the service stays up. The `platform-epp-down` scenario measures it. |
 | Chart's default scheduler profile | `components/inference-router/values.yaml` | Queue (weight 2), KV-cache utilisation (2) and prefix-cache (3) scorers. Upstream recommends `optimized-baseline` (prefix affinity and token load), whose affinity threshold is calibrated for an H100; revisit with vLLM in M3. Trap: a burst of short, similar prompts all goes to one pod. The burst arrives before the scraped queue metrics change, so only the prefix-cache score differs and it favours the pod that took the first request. Test the spread with distinct, long prompts in waves. |
 | Endpoint picker log level `v: 4` | `components/inference-router/values.yaml` | Level 3 logs the chosen endpoint per request (`Request handled`); level 4 adds every candidate's score. Too verbose for production, right for learning. |

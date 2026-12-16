@@ -4,6 +4,8 @@ gateway:
   name: kade
   namespace: kade-gateway
   port: 80
-inferencePool:
-  name: kade-default
+# Chat completions go to the AI backend, which counts tokens; the model list goes to the pool directly.
+inference:
   namespace: kade-inference
+  aiBackend: kade-default
+  pool: kade-default

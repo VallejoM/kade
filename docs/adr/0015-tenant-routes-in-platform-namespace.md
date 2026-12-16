@@ -25,9 +25,10 @@ Each tenant needs its own key, model allowlist and token rate limit at the gatew
 
 Chosen option: **1**, because each tenant gets its own attachment point, so tenant policies never overwrite each other, and the resources stay in a namespace that only the platform writes to.
 
-- The route matches `/tenants/<name>/v1` and rewrites it to `/v1`, so the base URL for an OpenAI client is `http://kade.kade-gateway.svc/tenants/<name>/v1`.
+- The route serves `POST /tenants/<name>/v1/chat/completions` and `GET /tenants/<name>/v1/models`, so the base URL for an OpenAI client is `http://kade.kade-gateway.svc/tenants/<name>/v1`. Other paths and methods get 404.
+- Chat completions go to an `AgentgatewayBackend` with `ai.provider.custom.backendRef` set to the InferencePool, not to the pool directly. Only an AI backend makes the gateway parse the LLM response: without it, token rate limits never fire and no `gen_ai.*` telemetry is emitted (found in kind; the [inference routing docs](https://agentgateway.dev/docs/kubernetes/latest/documentation/llm/inference/inference-routing/) describe the same setup). The endpoint picker still chooses the pod.
 - The Gateway accepts routes only from its own namespace (`allowedRoutes: Same`).
-- A ReferenceGrant in `kade-inference` lets routes in `kade-gateway` point at the InferencePool.
+- A ReferenceGrant in `kade-inference` lets routes in `kade-gateway` point at the AI backend and the InferencePool. `custom.backendRef` has no namespace field, so the AI backend lives next to the pool.
 - The policy holds API key authentication (the tenant's key only), a model allowlist in CEL and a local token rate limit.
 
 ### Consequences

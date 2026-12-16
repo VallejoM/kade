@@ -40,7 +40,7 @@ lint:
 validate-tenants:
     pre-commit run check-jsonschema --all-files
 
-# Render every tenant file with the tenant chart and validate the output against Kubernetes and CRD schemas
+# Lint the tenant chart and render it for every tenant file, validating the output against Kubernetes and CRD schemas
 render-tenants:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -51,6 +51,7 @@ render-tenants:
         echo "$f: metadata.name must be '${name}', the file name"
         exit 1
       fi
+      helm lint --strict --quiet platform/charts/tenant --values "$f" >&2
       helm template "tenant-${name}" platform/charts/tenant --values "$f"
       echo "---"
     done | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
