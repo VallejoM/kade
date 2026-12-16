@@ -1,0 +1,25 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway
+  namespace: argocd
+  annotations:
+    # After the controller, so that this Application is Healthy only once the Gateway is Programmed.
+    argocd.argoproj.io/sync-wave: "-3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VallejoM/kade.git
+    targetRevision: "{{ .Values.revision }}"
+    path: platform/gitops/components/gateway
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kade-gateway
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

@@ -45,6 +45,15 @@
         "quay.io/argoproj/argocd"
       ],
       "groupName": "argo-cd"
+    },
+    {
+      "description": "The agentgateway charts and images share one version",
+      "matchPackageNames": [
+        "agentgateway",
+        "agentgateway-crds",
+        "ghcr.io/agentgateway/**"
+      ],
+      "groupName": "agentgateway"
     }
   ],
   "customManagers": [
@@ -119,6 +128,11 @@
       ]
     }
   ],
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^platform/gitops/components/.+\\.ya?ml$/"
+    ]
+  },
   "argocd": {
     "managerFilePatterns": [
       "/^platform/gitops/root/templates/apps/.+\\.ya?ml$/"

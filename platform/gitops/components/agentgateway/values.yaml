@@ -1,0 +1,20 @@
+# Images come from ghcr.io, where the release workflow pushes them, so that digests can be pinned.
+image:
+  registry: ghcr.io/agentgateway
+
+controller:
+  image:
+    # renovate: datasource=docker depName=ghcr.io/agentgateway/controller
+    tag: "v1.8.1@sha256:3020537a8a54041b7fdfe011e1510d24956056ca82788beb72e9e2643f465813"
+
+# The controller deploys this image for every Gateway.
+proxy:
+  image:
+    # renovate: datasource=docker depName=ghcr.io/agentgateway/agentgateway
+    tag: "v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695"
+
+inferenceExtension:
+  enabled: true
+
+nodeSelector:
+  kade/pool: platform

@@ -1,0 +1,15 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: kade
+spec:
+  service:
+    spec:
+      # kind has no load balancer: a LoadBalancer Service never gets an address and the Gateway never becomes Programmed.
+      type: ClusterIP
+  deployment:
+    spec:
+      template:
+        spec:
+          nodeSelector:
+            kade/pool: platform

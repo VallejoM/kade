@@ -70,11 +70,11 @@ Filled in when each component is first deployed, so that every pin is a version 
 | kind and node image | kind `v0.33.0`; `kindest/node:v1.37.0` by digest | `platform/local/kind-version`, `justfile` | M1 |
 | Helm | `v4.3.3` | `platform/local/helm-version`, read by the justfile and CI | M1 |
 | Argo CD | chart `argo-cd` 10.20.9 (Argo CD v3.6.6); `quay.io/argoproj/argocd` and the chart's Redis image by digest | `justfile`, `platform/gitops/root/templates/apps/argocd.yaml`, `platform/gitops/bootstrap/argocd-values.yaml` | M1 |
-| agentgateway | | `platform/gitops` | M1 |
+| agentgateway | charts `agentgateway` and `agentgateway-crds` v1.8.1 from `ghcr.io/agentgateway/charts`; controller and proxy images by digest | `platform/gitops/root/templates/apps/agentgateway*.yaml`, `platform/gitops/components/agentgateway/values.yaml` | M1 |
 | Gateway API CRDs | `v1.7.0`, standard channel | `platform/gitops/root/templates/apps/gateway-api-crds.yaml` | M1 |
 | Gateway API Inference Extension CRDs | `v1.6.2` | `platform/gitops/root/templates/apps/gateway-api-crds.yaml` | M1 |
 | llm-d router (endpoint picker) | | `platform/gitops` | M1 |
-| llm-d-inference-sim | | `platform/gitops` | M1 |
+| llm-d-inference-sim | `v1.2.0` by digest | `platform/gitops/components/inference-sim/deployment.yaml` | M1 |
 | Grafana Alloy / k8s-monitoring chart | | `platform/gitops` | M1 |
 | OpenTelemetry GenAI semantic conventions | commit | `docs/observability.md` | M1 |
 | OpenTelemetry Demo | | `workloads/shop` | M2 |

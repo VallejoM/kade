@@ -1,0 +1,14 @@
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: tracing
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: kade
+  frontend:
+    tracing:
+      # OTLP gRPC endpoint that Alloy serves from issue #14. Until then spans are dropped.
+      url: http://otlp.kade-observability.svc.cluster.local:4317
+      randomSampling: "true"
