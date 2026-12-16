@@ -61,7 +61,7 @@ This document describes Kade v1. Each technology choice links to the decision re
 
 | Tenant | Workload | Priority | Models | Notes |
 | --- | --- | --- | --- | --- |
-| `shop` | OpenTelemetry Demo: chatbot, LangGraph agent, MCP server, product reviews | interactive | self-hosted default, external failover | The product team. Realistic user-facing AI traffic and a microservice app to break. |
+| `shop` | OpenTelemetry Demo: chatbot, LangGraph agent, MCP server | interactive | self-hosted default, external failover | The product team. Realistic user-facing AI traffic and a microservice app to break. |
 | `sre` | `triage-agent` and HolmesGPT | interactive | self-hosted default, external failover | Investigates alerts. Only tenant allowed to call the telemetry and Kubernetes MCP servers. |
 | `evals` | Eval harness and LLM judge | batch | judge model (external), self-hosted | Runs many requests at low priority. Intentionally a noisy neighbour, to prove isolation. |
 | `load` | GuideLLM | batch | self-hosted only | Synthetic traffic for benchmarks and capacity tests. |
@@ -110,7 +110,7 @@ Each failure mode is also a chaos scenario, so the platform's behaviour under it
 | Bad configuration rollout | Argo CD sync, error rate after deploy | Detected and attributed to the change; rollback is manual (agent is read-only) | `platform-bad-route-config` |
 | Endpoint picker down | Pool routing errors | Behaviour follows the pool's failure mode setting (fail open or fail closed), documented | `platform-epp-down` |
 | Shop service failure | Shop error rate and latency SLOs | Agent finds the failing service and cause | `shop-*` scenarios (feature flags) |
-| Shop LLM inaccurate answers | Product-review quality eval | Detected by the online quality check, not by error rate | `shop-llm-inaccurate-response` |
+| Shop agent runaway | Shop token rate, 429 for shop only | Only the shop tenant is throttled; budget alert fires | `shop-agent-runaway` |
 
 ## Security
 
