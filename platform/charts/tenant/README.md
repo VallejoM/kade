@@ -22,7 +22,7 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | Resource | From tenant field | Milestone |
 | --- | --- | --- |
 | Namespace `tenant-<name>`, label `kade/tenant`, Pod Security `restricted` | `metadata.name` | M1 |
-| NetworkPolicy: deny all, then egress only to DNS and the gateway proxy | always | M1 |
+| NetworkPolicies: deny all; then traffic between pods of the tenant, egress to DNS, the gateway proxy and OTLP in `kade-observability` (4317, 4318), and ingress from `kade-observability` for scrapes. No egress to the internet, to the model servers or to other tenants | always | M1 |
 | HTTPRoute with two rules: `POST /tenants/<name>/v1/chat/completions` to the `kade-default` AI backend, `GET /tenants/<name>/v1/models` to the InferencePool. Anything else is 404 | `metadata.name` | M1 |
 | API key authentication against the tenant's key | `metadata.name` | M1 |
 | Model allowlist: a POST whose `model` is not listed gets 403 | `spec.models.allowed` | M1 |
