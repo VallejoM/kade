@@ -45,6 +45,18 @@ One investigation produces one trace across agent, gateway, MCP servers and vLLM
 
 Replace the exporter in Alloy; no workload changes. If Alloy blocks a needed processor, swap in the upstream Collector with the same configuration concepts.
 
+## What M1 changed
+
+The decision holds. What M1 added or learned:
+
+| Finding | Consequence |
+| --- | --- |
+| The k8s-monitoring chart 4.x deploys Alloy through the alloy-operator, whose pre-delete hook did not run under Argo CD 3.6 | Hook disabled; custom health check for the Alloy CR |
+| Annotation autodiscovery reads `k8s.grafana.com/*` by default, while the upstream charts in Kade set `prometheus.io/*` | The chart is told to read `prometheus.io/*` |
+| About 4,800 series before any allowlist, over a thousand from the endpoint picker alone | Per-job allowlist in `metricsTuning.includeMetrics` |
+| Dashboards and alert rules need a path from Git to Grafana Cloud | grafana-operator with an external instance ([ADR-0021](0021-grafana-content-as-code.md)) |
+| Alloy passes through any `kade.tenant.id` a workload sets | To fix in M2 with the Kubernetes attributes processor ([observability](../observability.md#trace-model)) |
+
 ## More information
 
 - [observability.md](../observability.md)

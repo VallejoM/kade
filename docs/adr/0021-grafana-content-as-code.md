@@ -1,6 +1,6 @@
 # ADR-0021: Deliver dashboards and alert rules to Grafana Cloud with the grafana-operator
 
-- Status: proposed
+- Status: accepted (implemented in M1, issue #15)
 - Deciders: Kade maintainers
 
 ## Context and problem statement

@@ -55,7 +55,7 @@ Context propagation: W3C Trace Context and Baggage over HTTP; the MCP `_meta` fi
 | `kade.scenario.id` | Chaos and eval telemetry | Scenario that caused the incident |
 | `kade.eval.run_id` | Eval telemetry | Groups scores from one eval run |
 
-Tenant attribution: Alloy's Kubernetes attributes processor maps the namespace `tenant-<name>` to `kade.tenant.id`. Gateway telemetry gets the tenant from the key: each key carries `{"tenant": "<name>"}` as metadata, and the gateway policy adds it to every span and metric with the CEL expression `apiKey.tenant`. Requests rejected before authentication (401) have no tenant: spans omit the attribute and metrics label it `unknown`.
+Tenant attribution: in M2, Alloy's Kubernetes attributes processor will map the namespace `tenant-<name>` to `kade.tenant.id` and overwrite any value a workload sets itself; today Alloy passes through what it receives. Gateway telemetry gets the tenant from the key: each key carries `{"tenant": "<name>"}` as metadata, and the gateway policy adds it to every span and metric with the CEL expression `apiKey.tenant`. Requests rejected before authentication (401) have no tenant: spans omit the attribute and metrics label it `unknown`.
 
 Audit trail: the gateway's spans are the record of every model call (who, which model, how many tokens, what answer status), as `vision.md` and `security.md` promise. The gateway traces every request it receives, whatever the client's `traceparent` says, and Alloy must never sample gateway spans away. The access log on standard output carries the same tenant and trace ID for debugging with `kubectl logs`; it is not exported. CI checks both ([`tests/smoke/gateway.sh`](../tests/smoke/gateway.sh)).
 

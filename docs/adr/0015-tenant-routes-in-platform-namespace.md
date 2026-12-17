@@ -1,6 +1,6 @@
 # ADR-0015: One route and one policy per tenant, in the gateway namespace
 
-- Status: proposed
+- Status: accepted (implemented in M1, issue #11)
 - Deciders: Kade maintainers
 
 ## Context and problem statement

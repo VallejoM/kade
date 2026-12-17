@@ -46,6 +46,19 @@ Chosen option: **agentgateway**, because it is the only option that covers all t
 
 Switch the LLM path to the LiteLLM proxy (container image pinned by digest, not the PyPI package) and keep InferencePool routing through a conformant Gateway API implementation. MCP federation would then need a separate MCP gateway.
 
+## What M1 changed
+
+The decision holds. What running agentgateway v1.8.1 in M1 taught:
+
+| Finding | Consequence |
+| --- | --- |
+| A route straight to an InferencePool is plain HTTP: no token usage is read, token limits never fire and no `gen_ai.*` telemetry is emitted | LLM routes go to an `AgentgatewayBackend` (`ai.provider.custom`) whose `backendRef` is the pool ([tenant chart](../../platform/charts/tenant/README.md#why-the-ai-backend)) |
+| Local rate limits do count LLM tokens, contrary to the budget-limits docs page; their longest window is an hour | Tenant limits per minute and per hour; no global rate-limit service in v1 ([ADR-0014](0014-tenant-budgets-in-tokens.md), [ADR-0022](0022-budget-windows.md)). This replaces the last "Bad" above |
+| With `stream: true` the gateway forces `include_usage`; a client that disconnects before the usage chunk is not charged for its output (about 47% of cut streams in kind) | Covered by the smoke test; upstream issue to be filed by the maintainer |
+| `maxConcurrentRequests` exists only per gateway port | Removed from the tenant schema |
+| Two `AgentgatewayPolicy` resources on the same target overwrite each other | One route and one policy per tenant ([ADR-0015](0015-tenant-routes-in-platform-namespace.md)) |
+| Tracing, metrics and access log accept CEL attributes that see the API key's metadata; a client's unsampled `traceparent` switches off gateway spans unless `parentNotSampled` is set | Tenant on every span, metric and log line, and every request traced ([ADR-0009](0009-telemetry.md)) |
+
 ## Pros and cons of the options
 
 ### agentgateway
