@@ -53,6 +53,12 @@ repos:
         files: ^(tests/schemas/|tenants/schema/|evals/schema/|chaos/schema/)
         pass_filenames: false
         additional_dependencies: [check-jsonschema==0.40.0]
+      - id: tenant-chart-schema-in-sync
+        name: Check that the tenant chart's values schema matches the tenant schema
+        language: python
+        entry: python tests/schemas/check_chart_schema.py
+        files: ^(tenants/schema/|platform/charts/tenant/values\.schema\.json$|tests/schemas/check_chart_schema\.py$)
+        pass_filenames: false
 
   # Semantic checks for workflows, including shellcheck on `run:` steps
   - repo: https://github.com/Mateusz-Grzelinski/actionlint-py
