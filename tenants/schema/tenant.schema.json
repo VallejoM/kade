@@ -55,22 +55,22 @@
           "description": "Throughput limits on all of the tenant's traffic, self-hosted and external. They protect shared capacity.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["tokensPerMinute", "tokensPerDay"],
+          "required": ["tokensPerMinute", "tokensPerHour"],
           "properties": {
             "tokensPerMinute": { "type": "integer", "minimum": 1 },
-            "tokensPerDay": { "type": "integer", "minimum": 1 }
+            "tokensPerHour": { "type": "integer", "minimum": 1 }
           }
         },
         "budget": {
-          "description": "Monthly cap on external provider usage, in tokens because that is what the gateway counts (ADR-0014). Cost in EUR is reported from telemetry, not enforced.",
+          "description": "Hourly cap on external provider usage, in tokens because that is what the gateway counts (ADR-0014, ADR-0022). Cost in EUR is reported from telemetry; the monthly money cap is set at each provider.",
           "type": "object",
           "additionalProperties": false,
-          "required": ["externalTokensPerMonth"],
+          "required": ["externalTokensPerHour"],
           "properties": {
-            "externalTokensPerMonth": {
+            "externalTokensPerHour": {
               "type": "integer",
               "minimum": 0,
-              "description": "Input plus output tokens per month sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
+              "description": "Input plus output tokens per hour sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
             },
             "alertAtPercent": {
               "type": "array",

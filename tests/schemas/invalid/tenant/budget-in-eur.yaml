@@ -1,4 +1,4 @@
-# expect: 'externalTokensPerMonth' is a required property
+# expect: 'externalTokensPerHour' is a required property
 apiVersion: kade/v1alpha1
 kind: Tenant
 metadata:
@@ -12,6 +12,6 @@ spec:
     default: kade-default
   limits:
     tokensPerMinute: 60000
-    tokensPerDay: 2000000
+    tokensPerHour: 1000000
   budget:
     monthlyEUR: 10

@@ -33,14 +33,14 @@ Kade is a lab, not a production system, but it is built the way a production AI 
 | --- | --- | --- |
 | A tenant bypasses the gateway and calls a provider directly | Default-deny egress NetworkPolicy in tenant namespaces; only the gateway namespace has provider egress | Smoke test: direct call from a tenant pod fails |
 | A tenant key leaks | One key per tenant, stored with External Secrets, rotated by replacing the secret; gitleaks in pre-commit; GitHub secret scanning with push protection | Secret scanning enabled; rotation documented |
-| One tenant exhausts shared capacity or budget | Token rate limits, token budgets, request priority in the inference pool | `platform-tenant-budget-exhausted` and `platform-kv-cache-saturation` scenarios |
+| One tenant exhausts shared capacity or budget | Token rate limits per minute and per hour, an hourly limit on external tokens, request priority in the inference pool | `platform-tenant-budget-exhausted` and `platform-kv-cache-saturation` scenarios |
 | Prompt injection through telemetry | Read-only tools only; per-tenant tool allowlist; no write credentials anywhere on the agent's path; tool output marked as untrusted data in the system prompt; structured verdict validated against a schema | `security-log-injection` scenario; unsafe-actions metric must be 0 |
 | Excessive agency | No write tools in v1; Kubernetes MCP server in `--read-only` mode with the `view` role; Grafana MCP server in read-only mode with a viewer account | Configuration tests; RBAC review |
 | Sensitive data in prompts or telemetry | Content capture off by default for product tenants; PII masking rules at the gateway; redaction in Alloy; 14-day retention | Pipeline tests with sample PII |
 | Software supply chain compromise | Container images pinned by digest; GitHub Actions pinned by commit SHA (Renovate); Python dependencies locked with hashes (uv); SBOMs and signatures for Kade's own images; OpenSSF Scorecard | Scorecard results; CI checks |
 | Model supply chain | Weights only from the publisher's official repository, pinned by revision; safetensors format; `trust_remote_code` only when the serving recipe requires it, documented in ADR-0005 | Model revision recorded in components.md |
 | Cloud credential theft from CI | GitHub OIDC to a narrowly scoped role; no long-lived keys; EKS Pod Identity per workload | IAM policy review |
-| Denial of wallet | AWS Budgets alarms; nightly destroy workflow; hard monthly caps per external provider at the gateway | Alarm test in M0 |
+| Denial of wallet | AWS Budgets alarms; nightly destroy workflow; a monthly spending limit set at each external provider ([ADR-0022](adr/0022-budget-windows.md)) | Alarm test in M0 |
 | Misleading agent output | Verdict must cite evidence and give a confidence; accuracy is measured and published; the agent never acts on its own conclusions | Eval report |
 
 ## Supply chain lessons applied

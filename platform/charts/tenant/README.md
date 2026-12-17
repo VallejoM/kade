@@ -26,8 +26,8 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | HTTPRoute with two rules: `POST /tenants/<name>/v1/chat/completions` to the `kade-default` AI backend, `GET /tenants/<name>/v1/models` to the InferencePool. Anything else is 404 | `metadata.name` | M1 |
 | API key authentication against the tenant's key | `metadata.name` | M1 |
 | Model allowlist: a POST whose `model` is not listed gets 403 | `spec.models.allowed` | M1 |
-| Token rate limit per minute, input plus output tokens: 429 when exceeded | `spec.limits.tokensPerMinute` | M1 |
-| Daily token limit and monthly external budget | `spec.limits.tokensPerDay`, `spec.budget` | M1, with the global rate-limit service (#12) |
+| Token rate limits per minute and per hour, input plus output tokens: 429 when either is exceeded | `spec.limits.tokensPerMinute`, `spec.limits.tokensPerHour` | M1 |
+| Hourly limit on external provider tokens; no external route for `0` | `spec.budget.externalTokensPerHour` | M1, with external routing (#10) |
 | Default model route | `spec.models.default` | Not rendered in v0; clients send `model` |
 | Gateway key as an external secret | `metadata.name` | M3 (local mode uses `just tenant-keys`) |
 | Request priority in the inference pool | `spec.priority` | M3 |
@@ -74,10 +74,10 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 
 ## Limits of v0
 
-- The rate limit is local: each gateway replica counts on its own, so two replicas allow twice the limit. The global rate-limit service (#12) fixes that and adds the daily and monthly windows, which local limits do not support.
+- The rate limits are local: the counters live in the gateway pod. A restart or a new cluster refills them, and two replicas would allow twice the limit. v1 runs one replica and has no daily or monthly window ([ADR-0022](../../../docs/adr/0022-budget-windows.md)).
 - Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
 - A streamed request is charged from its final `usage` chunk. If the client disconnects before that chunk, the request is not charged. Tested in kind: with streams cut after one second, the tenant reached 429 after 192 requests instead of 104, and about half of the cut streams were never charged. agentgateway v1.8.1 can charge input tokens at admission (`tokenize`), but only in its standalone config, not through the Kubernetes API.
-- Admission only checks that the bucket is not empty, and the bucket refills all at once every minute. Requests in flight when it empties are served in full, and a burst across a refill can pass up to about twice the limit.
+- Admission only checks that the bucket is not empty, and each bucket refills all at once at the end of its interval (a minute or an hour). Requests in flight when it empties are served in full, and a burst across a refill can pass up to about twice that window's limit.
 - `kade-eu` passes the allowlist but has no backend until #10.
 - A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 
