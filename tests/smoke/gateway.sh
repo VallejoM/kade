@@ -48,6 +48,18 @@ sre=$(key sre)
 for t in $tenants; do
   check 200 "$(request "$t" "$(key "$t")" POST chat/completions "$(chat kade-default 8 false hello)")" "$t: chat completion"
 done
+# The placeholder workloads of load and sre call the gateway with their own keys every 30 seconds. The key
+# reaches their pods through a Secret volume up to about a minute after `just tenant-keys`.
+for t in load sre; do
+  got=""
+  for _ in $(seq 24); do
+    got=$(kubectl logs -n "tenant-${t}" deployment/placeholder --since=2m 2>/dev/null | sed -n 's/.*status=//p' | tail -1)
+    [ "$got" = 200 ] && break
+    sleep 5
+  done
+  echo "${got:-no request}" >"$work/body"
+  check 200 "${got:-none}" "${t}: placeholder workload through the gateway with its own key"
+done
 check 200 "$(request shop "$shop" GET models)" "shop: list models"
 check 401 "$(request shop "" POST chat/completions "$(chat kade-default 8 false hello)")" "shop: no key"
 check 401 "$(request shop "$sre" POST chat/completions "$(chat kade-default 8 false hello)")" "shop: sre's key"

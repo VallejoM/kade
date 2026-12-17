@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tenant-placeholders
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VallejoM/kade.git
+    targetRevision: "{{ .Values.revision }}"
+    path: platform/gitops/components/tenant-placeholders
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: tenant-load
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # The tenant namespaces come from the tenants ApplicationSet, whose Applications can sync after this one.
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 3m
