@@ -36,7 +36,7 @@ Chosen option: **1**, because each tenant gets its own attachment point, so tena
 - Good: another tenant's key fails authentication on a tenant's route; there is no shared key store to get wrong.
 - Good: each tenant is one ApplicationSet item; the chart renders one tenant and needs no list of all tenants.
 - Bad: the tenant name is in the URL path. It is not a secret, and the key still decides access.
-- Bad: resources in `kade-gateway` are owned by tenant Applications whose destination is the tenant namespace. Argo CD allows it in the `default` project; a stricter AppProject per tenant (M6) must list `kade-gateway` as a destination.
+- Bad: resources in `kade-gateway` are owned by tenant Applications whose destination is the tenant namespace. Argo CD allows it in the `default` project. v1 keeps tenants in `default` and has no AppProject per tenant ([vision](../vision.md)); one added later must list `kade-gateway` as a destination.
 - Bad: local rate limits count per gateway replica. Shared counters need the global rate-limit service (#12).
 
 ### Confirmation
