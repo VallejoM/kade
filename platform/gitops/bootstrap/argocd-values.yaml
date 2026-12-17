@@ -51,6 +51,51 @@ configs:
         end
       end
       return {status = "Progressing", message = "Waiting for the alloy-operator to install the release"}
+    # Without these, a policy or backend that the agentgateway controller rejects still shows Healthy.
+    # PartiallyValid stays Healthy: a tenant policy is PartiallyValid until `just tenant-keys` creates its key, after `just argocd-wait`.
+    resource.customizations.health.agentgateway.dev_AgentgatewayPolicy: |
+      if obj.status == nil or obj.status.ancestors == nil then
+        return {status = "Progressing", message = "Waiting for the agentgateway controller"}
+      end
+      for _, a in ipairs(obj.status.ancestors) do
+        for _, c in ipairs(a.conditions or {}) do
+          if c.status == "False" and c.reason ~= "Pending" then
+            return {status = "Degraded", message = c.type .. " " .. c.reason .. ": " .. (c.message or "")}
+          end
+        end
+      end
+      local accepted = nil
+      for _, a in ipairs(obj.status.ancestors) do
+        for _, c in ipairs(a.conditions or {}) do
+          if c.status == "False" then
+            return {status = "Progressing", message = c.type .. " " .. c.reason .. ": " .. (c.message or "")}
+          end
+          if c.type == "Accepted" and (accepted == nil or c.reason == "PartiallyValid") then
+            accepted = c
+          end
+        end
+      end
+      if accepted == nil then
+        return {status = "Progressing", message = "Waiting for the agentgateway controller"}
+      end
+      if accepted.reason == "PartiallyValid" then
+        return {status = "Healthy", message = "PartiallyValid: " .. (accepted.message or "")}
+      end
+      return {status = "Healthy", message = accepted.reason}
+    resource.customizations.health.agentgateway.dev_AgentgatewayBackend: |
+      local conditions = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        conditions = obj.status.conditions
+      end
+      for _, c in ipairs(conditions) do
+        if c.type == "Accepted" then
+          if c.status == "False" then
+            return {status = "Degraded", message = c.reason .. ": " .. (c.message or "")}
+          end
+          return {status = "Healthy", message = c.reason}
+        end
+      end
+      return {status = "Progressing", message = "Waiting for the agentgateway controller"}
     # Overrides Argo CD's built-in checks for this group: those report Healthy when a resource has no matching Grafana instance.
     # A wildcard needs this block form: a ConfigMap key cannot contain `*`.
     resource.customizations: |

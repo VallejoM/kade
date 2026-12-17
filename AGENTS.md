@@ -41,7 +41,7 @@ just tenant-keys      # create or rotate tenant gateway keys from .env (part of 
 just grafana-cloud-secret   # create the Secrets for Grafana Cloud from .env: Alloy's export credentials and the grafana-operator token (part of just up)
 just render-tenants   # render the tenant chart for every tenant and validate it with kubeconform
 just render-grafana   # render the dashboards, alert rules and their Application and validate them with kubeconform
-just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming and 429
+just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming, 429 and tenant attribution in traces, logs and metrics
 ```
 
 `just cloud-up`, `just chaos` and `just eval` are placeholders until their milestones.
@@ -80,6 +80,7 @@ Traps that have already cost time. Add one here when you hit a new one.
 
 - **Never write `main` in `root/templates/apps/`.** Every reference to this repository uses `{{ .Values.revision }}`. A hard-coded `main` makes the cluster and CI deploy `main` for that app, and `just argocd-wait` only checks the root's commit, so CI stays green.
 - **Helm 4 applies server-side.** After Argo CD adopts the release, `helm upgrade` conflicts with the `argocd-controller` field manager. `just argocd-reinstall` passes `--force-conflicts` only on Helm 4. CI pins Helm in `platform/local/helm-version`; `just doctor` warns if yours differs.
+- **Helm prints large numbers in scientific notation.** Values from YAML are floats, so `{{ .Values.x }}` renders `1000000` as `1e+06`. Pipe integers through `int64` in templates.
 - **An empty key in Helm values is null.** `redis:` with nothing under it drops all of the chart's defaults for that key. Delete the key or give it content.
 - **Run Helm only once.** After `just up` Argo CD owns its own resources; a second `helm upgrade` fights it. Use `just argocd-reinstall` only to repair.
 - **Argo CD polls Git every two to three minutes.** A merged change is not in the cluster at once.

@@ -46,6 +46,7 @@ Decided against during the build (gap review of 16 December 2026), because they 
 - Unit and snapshot tests for Helm templates (helm-unittest). `just render-tenants` (render plus kubeconform) and the CI smoke test cover the tenant chart.
 - One Argo CD AppProject per tenant. Tenants only supply values to a fixed chart, so the project boundary adds little; the `default` project's risk is accepted for v1.
 - Monitoring of Argo CD beyond one alert rule. The repo server's availability is one rule on the dashboard of issue #15, not a separate project.
+- A global rate-limit service for daily and monthly token budgets (issue #12). Clusters live for a session, so its counters would reset with them; the gateway enforces per-minute and per-hour limits, and each external provider caps monthly spend ([ADR-0022](adr/0022-budget-windows.md)).
 
 ## What v1 looks like when it is finished
 
