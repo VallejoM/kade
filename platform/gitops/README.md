@@ -13,7 +13,7 @@ gitops/
   bootstrap/
     argocd-values.yaml   Helm values for Argo CD, used by `just up` and by the argocd Application
   root/                  Helm chart for the app-of-apps (ADR-0012)
-    values.yaml          environment, revision, bootstrap
+    values.yaml          environment, revision, grafanaUrl, bootstrap
     templates/root.yaml  the root Application; rendered only by `just argocd-bootstrap`
     templates/apps/      one Application per component
       argocd.yaml          Argo CD manages itself
@@ -23,6 +23,9 @@ gitops/
       gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
       inference-sim.yaml     two simulated model servers, the kade-default AI backend and the ReferenceGrant for tenant routes, from components/inference-sim/
       inference-router.yaml  InferencePool and llm-d endpoint picker for kade-default, values in components/inference-router/
+      observability.yaml     Alloy through the k8s-monitoring chart, exporting to Grafana Cloud, values in components/observability/
+      grafana-operator.yaml  grafana-operator, values in components/grafana-operator/
+      grafana.yaml           dashboards and alert rules for Grafana Cloud, from components/grafana/; only with grafanaUrl set
       tenants.yaml           ApplicationSet: one tenant chart (platform/charts/tenant) per file in tenants/
   components/            Helm values and plain manifests that the Applications above read
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
@@ -69,7 +72,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | `failureMode: FailOpen` | `components/inference-router/values.yaml` | If the picker is down, the gateway still sends requests to a ready pod. Routing gets worse, the service stays up. The `platform-epp-down` scenario measures it. |
 | Chart's default scheduler profile | `components/inference-router/values.yaml` | Queue (weight 2), KV-cache utilisation (2) and prefix-cache (3) scorers. Upstream recommends `optimized-baseline` (prefix affinity and token load), whose affinity threshold is calibrated for an H100; revisit with vLLM in M3. Trap: a burst of short, similar prompts all goes to one pod. The burst arrives before the scraped queue metrics change, so only the prefix-cache score differs and it favours the pod that took the first request. Test the spread with distinct, long prompts in waves. |
 | Endpoint picker log level `v: 4` | `components/inference-router/values.yaml` | Level 3 logs the chosen endpoint per request (`Request handled`); level 4 adds every candidate's score. Too verbose for production, right for learning. |
-| Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy (#14) scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
+| Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
 | Simulator: `--max-num-seqs 4`, 200 ms to first token, 20 ms per token | `components/inference-sim/deployment.yaml` | A few parallel requests fill a replica, so `vllm:num_requests_waiting` rises and the picker has a difference to score. With zero latency every replica looks idle. |
 | No Service for the simulators | `components/inference-sim/` | The InferencePool selects the pods by label; the gateway does not use a Service. |
 | `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
