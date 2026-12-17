@@ -119,8 +119,10 @@ spec:
         - bash
         - -c
         - |
+          # A new pod's first packets can be dropped while the network policy agent catches up (seen once in CI).
+          sleep 5
           for t in $TARGETS; do
-            if timeout 3 bash -c "</dev/tcp/${t%:*}/${t##*:}" 2>/dev/null; then echo "$t open"; else echo "$t closed"; fi
+            if timeout 5 bash -c "</dev/tcp/${t%:*}/${t##*:}" 2>/dev/null; then echo "$t open"; else echo "$t closed"; fi
           done
       securityContext:
         allowPrivilegeEscalation: false
