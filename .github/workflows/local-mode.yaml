@@ -88,6 +88,8 @@ jobs:
         run: |
           kubectl get applications -n argocd -o wide || true
           kubectl get pods --all-namespaces -o wide
+          kubectl get pods -n kade-gateway --show-labels
+          kubectl get networkpolicies --all-namespaces
           kubectl get agentgatewaypolicies,httproutes -n kade-gateway -o wide || true
       - name: Delete the cluster
         if: always()

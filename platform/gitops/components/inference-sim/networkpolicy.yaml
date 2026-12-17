@@ -1,0 +1,22 @@
+# Whole namespace: model servers and the endpoint picker. Egress stays open because the endpoint picker
+# needs the API server and OTLP.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ingress-from-gateway
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector: {}
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kade-gateway
+          podSelector:
+            matchLabels:
+              gateway.networking.k8s.io/gateway-name: kade
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kade-observability

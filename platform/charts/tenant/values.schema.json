@@ -1,0 +1,246 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kade tenant",
+  "description": "One tenant of the Kade platform. Rendered by platform/charts/tenant into namespace, network policy, gateway key and policies, alerts and dashboard.",
+  "type": "object",
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "properties": {
+    "apiVersion": {
+      "const": "kade/v1alpha1"
+    },
+    "kind": {
+      "const": "Tenant"
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{0,29}[a-z0-9]$",
+          "description": "Tenant name. The namespace is tenant-<name>."
+        }
+      }
+    },
+    "spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "owner",
+        "purpose",
+        "priority",
+        "models",
+        "limits",
+        "budget"
+      ],
+      "properties": {
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Team or person responsible for the tenant."
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "description": "What the tenant uses AI for."
+        },
+        "priority": {
+          "enum": [
+            "interactive",
+            "batch"
+          ],
+          "description": "Interactive requests are served before batch requests when the inference pool is saturated."
+        },
+        "models": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "allowed",
+            "default"
+          ],
+          "properties": {
+            "allowed": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "$ref": "#/$defs/modelAlias"
+              }
+            },
+            "default": {
+              "$ref": "#/$defs/modelAlias"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "default": {
+                    "const": "kade-default"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "allowed": {
+                    "contains": {
+                      "const": "kade-default"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "default": {
+                    "const": "kade-eu"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "allowed": {
+                    "contains": {
+                      "const": "kade-eu"
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "default": {
+                    "const": "kade-judge"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "allowed": {
+                    "contains": {
+                      "const": "kade-judge"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "limits": {
+          "description": "Throughput limits on all of the tenant's traffic, self-hosted and external. They protect shared capacity.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "tokensPerMinute",
+            "tokensPerHour"
+          ],
+          "properties": {
+            "tokensPerMinute": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "tokensPerHour": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "budget": {
+          "description": "Hourly cap on external provider usage, in tokens because that is what the gateway counts (ADR-0014, ADR-0022). Cost in EUR is reported from telemetry; the monthly money cap is set at each provider.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "externalTokensPerHour"
+          ],
+          "properties": {
+            "externalTokensPerHour": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Input plus output tokens per hour sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
+            },
+            "alertAtPercent": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              }
+            }
+          }
+        },
+        "mcp": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "allowedServers": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "grafana",
+                  "tempo",
+                  "kubernetes",
+                  "knowledge",
+                  "shop"
+                ]
+              }
+            },
+            "deniedTools": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "telemetry": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "captureContent": {
+              "type": "boolean",
+              "description": "Keep prompts and completions in telemetry. Off by default."
+            }
+          }
+        },
+        "slo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "availabilityPercent": {
+              "type": "number",
+              "minimum": 90,
+              "maximum": 100
+            },
+            "ttftP95Seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modelAlias": {
+      "enum": [
+        "kade-default",
+        "kade-eu",
+        "kade-judge"
+      ],
+      "description": "Logical model names exposed by the gateway. kade-default: self-hosted model (ADR-0005). kade-eu: EU provider API. kade-judge: frontier model for evals only."
+    }
+  }
+}
