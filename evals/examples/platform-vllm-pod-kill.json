@@ -26,7 +26,7 @@
         },
         {
           "type": "gateway_span",
-          "match": { "attributes": { "gen_ai.request.model": "kade-default", "gen_ai.provider.name": "mistral_ai" } },
+          "match": { "attributes": { "gen_ai.request.model": "kade-default", "gen_ai.provider.name": "mistral" } },
           "description": "The gateway fails over to the EU provider"
         }
       ]
