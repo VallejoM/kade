@@ -34,7 +34,7 @@ Chosen option: "Option 1", because it is the only one that covers dashboards and
 
 ### Consequences
 
-- Good: the operator reconciles every resource every 10 minutes (`defaultResyncPeriod`), so Git stays the source and not a copy.
+- Good: the operator reconciles every resource every 10 minutes (`defaultResyncPeriod`). A dashboard edited by hand in Grafana went back to the Git version within that time in the local test.
 - Good: the tenant chart (G5) can render per-tenant alert rules as one more resource, and the M4 webhook is one more `GrafanaContactPoint`.
 - Good: Argo CD shows the sync state of each dashboard and rule, with a health check that turns Degraded when Grafana rejects one.
 - Bad: one more operator, its CRDs and a long-lived Editor token in the cluster.
@@ -55,7 +55,8 @@ Move dashboards to Git Sync (option 2) and rules to `PrometheusRule` with Alloy'
 
 - Good, because dashboards, folders, alert rules, contact points and notification templates are all CRDs.
 - Good, because Argo CD has built-in health checks for some of its kinds and the conditions are standard.
-- Bad, because the built-in Argo CD health checks report Healthy when a resource matches no Grafana instance. Kade overrides them for the whole API group.
+- Bad, because the built-in Argo CD health checks report Healthy when a resource matches no Grafana instance. Kade overrides them for the whole API group with a wildcard in `resource.customizations`.
+- Bad, because Grafana rejects a rule that links a dashboard without a panel, and the operator only reports it in a condition. Without the health check the `grafana` Application stays Healthy with no rules in Grafana.
 
 ### Git Sync plus PrometheusRule
 

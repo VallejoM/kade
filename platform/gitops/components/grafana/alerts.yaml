@@ -46,7 +46,9 @@ spec:
       annotations:
         summary: "Tenant {{ $labels.kade_tenant_id }} hit its token budget"
         description: "The gateway answered {{ $values.A }} requests from {{ $labels.kade_tenant_id }} with 429 RateLimit in the last 5 minutes."
+        # Grafana rejects the rule unless both are set. Panel 4 is "429 in range".
         __dashboardUid__: kade-gateway
+        __panelId__: "4"
     - uid: kade-argocd-repo-server-down
       title: Argo CD repo server down
       condition: B

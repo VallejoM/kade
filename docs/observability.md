@@ -120,7 +120,7 @@ The Grafana Cloud free tier allows 10,000 active metric series, 50 GB of logs an
 | Evals and Kade metrics | 500 | Low-cardinality labels only |
 | Headroom | 1,000 | |
 
-The allowlist for scraped pods and Services is `annotationAutodiscovery.metricsTuning.includeMetrics` in `platform/gitops/components/observability/values.yaml`. A new component's metrics are dropped until they are added there.
+The allowlist for scraped pods and Services is `annotationAutodiscovery.metricsTuning.includeMetrics` in `platform/gitops/components/observability/values.yaml`. A new component's metrics are dropped until they are added there. On 17 December 2026 it took the stack from 4,847 to 3,417 active series: the endpoint picker from 1,169 to 15, and CoreDNS (`kube-dns`) from 260 to its `up` series. A DNS scenario needs `coredns_*` added back.
 
 Log and trace volume is controlled with tail sampling and by turning off content capture for load and batch tenants.
 
