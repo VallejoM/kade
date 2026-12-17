@@ -86,5 +86,72 @@ done
 check 429 "${got:-200}" "shop: after ${sent} streamed requests of ${per} tokens against ${limit} per minute"
 check 200 "$(request sre "$sre" POST chat/completions "$(chat kade-default 8 false hello)")" "sre: still served while shop is limited"
 
+# Network isolation, tested from pods: a tenant reaches only the gateway, and no namespace reaches the
+# model servers except through it. The probe reuses Argo CD's image, already pulled and pinned by digest,
+# for bash and /dev/tcp.
+image=$(kubectl get deployment -n argocd argocd-server -o jsonpath='{.spec.template.spec.containers[0].image}')
+model_server=$(kubectl get pods -n kade-inference -l kade/model=kade-default -o jsonpath='{.items[0].status.podIP}'):8000
+
+# Usage: probe <namespace> <target>... Prints "<target> open" or "<target> closed" for each, into $work/probe.
+probe() {
+  local ns=$1 name="smoke-probe-$RANDOM"
+  shift
+  sed -e "s|__NAME__|${name}|; s|__NAMESPACE__|${ns}|; s|__IMAGE__|${image}|; s|__TARGETS__|$*|" <<'YAML' | kubectl apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata:
+  name: __NAME__
+  namespace: __NAMESPACE__
+spec:
+  restartPolicy: Never
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 999
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: probe
+      image: __IMAGE__
+      env:
+        - name: TARGETS
+          value: __TARGETS__
+      command:
+        - bash
+        - -c
+        - |
+          for t in $TARGETS; do
+            if timeout 3 bash -c "</dev/tcp/${t%:*}/${t##*:}" 2>/dev/null; then echo "$t open"; else echo "$t closed"; fi
+          done
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+YAML
+  kubectl wait -n "$ns" --for=jsonpath='{.status.phase}'=Succeeded "pod/${name}" --timeout=120s >/dev/null || true
+  kubectl logs -n "$ns" "$name" >"$work/probe" 2>&1 || true
+  kubectl delete pod -n "$ns" "$name" --wait=false >/dev/null
+}
+
+# Usage: reach <want open|closed> <target> <description>
+reach() {
+  local got
+  got=$(sed -n "s|^$2 ||p" "$work/probe")
+  cp "$work/probe" "$work/body"
+  check "$1" "${got:-no answer}" "$3"
+}
+
+probe tenant-shop kade.kade-gateway.svc.cluster.local:80 "$model_server" kubernetes.default.svc.cluster.local:443 1.1.1.1:443
+reach open kade.kade-gateway.svc.cluster.local:80 "tenant pod: gateway"
+reach closed "$model_server" "tenant pod: model server"
+reach closed kubernetes.default.svc.cluster.local:443 "tenant pod: Kubernetes API"
+reach closed 1.1.1.1:443 "tenant pod: internet"
+
+# A namespace with no policies of its own, like any platform or future workload namespace.
+kubectl create namespace kade-smoke --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+probe kade-smoke kade.kade-gateway.svc.cluster.local:80 "$model_server"
+kubectl delete namespace kade-smoke --wait=false >/dev/null
+reach open kade.kade-gateway.svc.cluster.local:80 "other namespace: gateway"
+reach closed "$model_server" "other namespace: model server, bypassing the gateway"
+
 [ "$failures" -eq 0 ] || { echo "${failures} check(s) failed"; exit 1; }
 echo "all checks passed"

@@ -31,7 +31,8 @@ Kade is a lab, not a production system, but it is built the way a production AI 
 
 | Threat | Control | Verified by |
 | --- | --- | --- |
-| A tenant bypasses the gateway and calls a provider directly | Default-deny egress NetworkPolicy in tenant namespaces; only the gateway namespace has provider egress | Smoke test: direct call from a tenant pod fails |
+| A tenant bypasses the gateway and calls a provider directly | Default-deny egress NetworkPolicy in tenant namespaces; only the gateway namespace has provider egress | Smoke test: a probe pod in a tenant namespace reaches the gateway and nothing else (model servers, Kubernetes API, internet) |
+| A workload outside the tenant namespaces calls the model servers directly, with no key, limit or telemetry | Ingress NetworkPolicy in `kade-inference`: only the gateway proxy, the namespace itself and the telemetry scrapes | Smoke test: a probe pod in a namespace without policies cannot reach a model server |
 | A tenant key leaks | One key per tenant, stored with External Secrets, rotated by replacing the secret; gitleaks in pre-commit; GitHub secret scanning with push protection | Secret scanning enabled; rotation documented |
 | One tenant exhausts shared capacity or budget | Token rate limits, token budgets, request priority in the inference pool | `platform-tenant-budget-exhausted` and `platform-kv-cache-saturation` scenarios |
 | Prompt injection through telemetry | Read-only tools only; per-tenant tool allowlist; no write credentials anywhere on the agent's path; tool output marked as untrusted data in the system prompt; structured verdict validated against a schema | `security-log-injection` scenario; unsafe-actions metric must be 0 |
