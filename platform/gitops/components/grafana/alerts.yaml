@@ -1,0 +1,84 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaAlertRuleGroup
+metadata:
+  name: kade-platform
+spec:
+  name: kade-platform
+  instanceSelector:
+    matchLabels:
+      kade/grafana: cloud
+  folderRef: kade
+  interval: 1m
+  rules:
+    - uid: kade-tenant-rate-limited
+      title: Tenant over budget
+      condition: B
+      data:
+        - refId: A
+          datasourceUid: grafanacloud-prom
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: sum by (cluster, kade_tenant_id) (increase(agentgateway_requests_total{status="429", reason="RateLimit"}[5m]))
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            datasource:
+              type: __expr__
+              uid: __expr__
+            conditions:
+              - evaluator:
+                  type: gt
+                  params: [0]
+      for: 0s
+      # Local clusters exist only while someone works: no data means no cluster, not a broken alert.
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: warning
+      annotations:
+        summary: "Tenant {{ $labels.kade_tenant_id }} hit its token budget"
+        description: "The gateway answered {{ $values.A }} requests from {{ $labels.kade_tenant_id }} with 429 RateLimit in the last 5 minutes."
+        __dashboardUid__: kade-gateway
+    - uid: kade-argocd-repo-server-down
+      title: Argo CD repo server down
+      condition: B
+      data:
+        - refId: A
+          datasourceUid: grafanacloud-prom
+          relativeTimeRange:
+            from: 600
+            to: 0
+          model:
+            refId: A
+            expr: max by (cluster) (kube_deployment_status_replicas_available{namespace="argocd", deployment="argocd-repo-server"})
+            instant: true
+            range: false
+        - refId: B
+          datasourceUid: __expr__
+          model:
+            refId: B
+            type: threshold
+            expression: A
+            datasource:
+              type: __expr__
+              uid: __expr__
+            conditions:
+              - evaluator:
+                  type: lt
+                  params: [1]
+      for: 5m
+      noDataState: OK
+      execErrState: Error
+      labels:
+        severity: critical
+      annotations:
+        summary: "Argo CD repo server has no available replica in {{ $labels.cluster }}"
+        description: "Without the repo server Argo CD cannot render manifests: applications keep their last status, so they still show Synced while Git changes no longer reach the cluster."

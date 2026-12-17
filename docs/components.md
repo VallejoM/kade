@@ -27,6 +27,7 @@ Kade's rule: **reuse an existing open-source project for every capability where 
 | Evaluation library | [pydantic-evals](https://ai.pydantic.dev/evals/) | Datasets, custom evaluators and LLM judges in code, OTel-aware | DeepEval, Inspect | [ADR-0008](adr/0008-evaluation-ground-truth.md) |
 | External benchmark | [o11y-bench](https://github.com/grafana/o11y-bench) | Open benchmark of agents on observability tasks against a real Grafana stack | None comparable | [ADR-0008](adr/0008-evaluation-ground-truth.md) |
 | Telemetry pipeline | [Grafana Alloy](https://grafana.com/docs/alloy/latest/) via the [k8s-monitoring Helm chart](https://github.com/grafana/k8s-monitoring-helm) | OTel-native collector distribution; maintainer runs it in production | OpenTelemetry Collector | [ADR-0009](adr/0009-telemetry.md) |
+| Dashboards and alert rules as code | [grafana-operator](https://github.com/grafana/grafana-operator) | Dashboards, folders, alert rules and contact points as CRDs that Argo CD applies; manages Grafana Cloud as an external instance | Grafana Git Sync with `PrometheusRule`, a push script, Terraform | [ADR-0021](adr/0021-grafana-content-as-code.md) |
 | Telemetry backend | [Grafana Cloud](https://grafana.com/products/cloud/) free tier | Traces, metrics, logs and Agent Observability without running backends | Self-hosted LGTM, Langfuse, Dash0 | [ADR-0009](adr/0009-telemetry.md) |
 | GitOps | [Argo CD](https://argo-cd.readthedocs.io) | App-of-apps, same model in local and cloud | Flux | [ADR-0011](adr/0011-delivery.md) |
 | Infrastructure as code | [Terraform](https://www.terraform.io) | Standard for AWS; maintainer's daily tool | OpenTofu, CDK | [ADR-0011](adr/0011-delivery.md) |
@@ -78,6 +79,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | llm-d router (endpoint picker) | chart `llm-d-router-gateway` v1.1.0 from `ghcr.io/llm-d/charts`; `ghcr.io/llm-d/llm-d-router-endpoint-picker` v1.1.0 by digest | `platform/gitops/root/templates/apps/inference-router.yaml`, `platform/gitops/components/inference-router/values.yaml` | M1 |
 | llm-d-inference-sim | `v1.2.0` by digest | `platform/gitops/components/inference-sim/deployment.yaml` | M1 |
 | Grafana Alloy / k8s-monitoring chart | chart `k8s-monitoring` 4.6.4 (alloy-operator 0.11.0); `grafana/alloy` v1.23.0, `grafana/alloy-operator` 1.17.0 and `kube-state-metrics` v2.21.0 by digest | `platform/gitops/root/templates/apps/observability.yaml`, `platform/gitops/components/observability/values.yaml` | M1 |
+| grafana-operator | chart `grafana-operator` 5.26.0 from `ghcr.io/grafana/helm-charts`; `ghcr.io/grafana/grafana-operator` v5.26.0 by digest | `platform/gitops/root/templates/apps/grafana-operator.yaml`, `platform/gitops/components/grafana-operator/values.yaml` | M1 |
 | OpenTelemetry GenAI semantic conventions | commit | `docs/observability.md` | M1 |
 | OpenTelemetry Demo | | `workloads/shop` | M2 |
 | EKS / Kubernetes | | `platform/infra/terraform` | M3 |

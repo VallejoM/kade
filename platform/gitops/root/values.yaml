@@ -2,5 +2,8 @@
 environment: local
 # Git revision of this repository that every Application deploys: a branch, tag or commit SHA.
 revision: main
+# URL of the Grafana instance that receives dashboards and alert rules. Empty: the `grafana` Application is not created.
+# `just argocd-bootstrap` sets it from GRAFANA_URL in .env when GRAFANA_OPERATOR_TOKEN is also set.
+grafanaUrl: ""
 # Set only by `just argocd-bootstrap` to render the root Application itself.
 bootstrap: false

@@ -29,6 +29,14 @@ annotationAutodiscovery:
     scrape: prometheus.io/scrape
     metricsPath: prometheus.io/path
     metricsPortNumber: prometheus.io/port
+  # The allowlist for every annotated pod and Service, which is where the series budget in docs/observability.md goes.
+  # A new component's metrics are dropped until they are added here.
+  metricsTuning:
+    includeMetrics:
+      - agentgateway_.+
+      - vllm:.+
+      # The endpoint picker exports over a thousand series, most of them per-plugin histograms and Go runtime.
+      - llm_d_epp_(request_total|request_error_total|request_outcome_total|ready_endpoints|per_endpoint_queue_size|average_kv_cache_utilization|average_queue_size|average_running_requests|request_running|scheduler_attempts_total|scheduler_failures_total|flow_control_queue_size|endpoint_health_.+)
 
 # The OTLP receiver behind the `otlp` Service that the gateway and the endpoint picker export to.
 applicationObservability:

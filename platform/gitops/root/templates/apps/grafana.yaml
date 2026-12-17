@@ -1,0 +1,35 @@
+# Only where `just argocd-bootstrap` found a Grafana URL and operator token in .env; CI and new clones have none.
+# The condition sits in comments so that this file stays valid YAML for the linters. {{- if .Values.grafanaUrl }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/VallejoM/kade.git
+    targetRevision: "{{ .Values.revision }}"
+    path: platform/gitops/components/grafana
+    kustomize:
+      patches:
+        - target:
+            kind: Grafana
+            name: grafana-cloud
+          patch: |
+            - op: replace
+              path: /spec/external/url
+              value: "{{ .Values.grafanaUrl }}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kade-observability
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+# {{- end }}

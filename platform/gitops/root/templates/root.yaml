@@ -15,6 +15,7 @@ spec:
       valuesObject:
         environment: {{ .Values.environment | quote }}
         revision: {{ .Values.revision | quote }}
+        grafanaUrl: {{ .Values.grafanaUrl | quote }}
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

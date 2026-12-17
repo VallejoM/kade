@@ -1,0 +1,11 @@
+image:
+  # renovate: datasource=docker depName=ghcr.io/grafana/grafana-operator
+  tag: "v5.26.0@sha256:f7051c56e3e0d3581455c2755d3493d0c308e555e1b8604ce77bf6db7ed6c5df"
+
+# Watch only kade-observability, with a Role instead of a ClusterRole.
+namespaceScope: true
+rbac:
+  useClusterRole: false
+
+nodeSelector:
+  kade/pool: platform

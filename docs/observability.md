@@ -70,7 +70,7 @@ Tenant attribution: Alloy's Kubernetes attributes processor maps the namespace `
 
 ## Dashboards
 
-All dashboards live in `dashboards/` as code.
+All dashboards live in `dashboards/` as code. The grafana-operator delivers them and the alert rules to Grafana Cloud ([ADR-0021](adr/0021-grafana-content-as-code.md)); the resources are in `platform/gitops/components/grafana/`.
 
 | Dashboard | For | Key panels |
 | --- | --- | --- |
@@ -90,6 +90,13 @@ All dashboards live in `dashboards/` as code.
 | Budget | Tenant budget used | Under 100% | At 50, 80 and 100% |
 
 Alerts that represent incidents (SLO burns, shop error rates) also call the investigation webhook.
+
+Alert rules in place, all Grafana-managed. They fire and show in Grafana Alerting but notify no one yet: the first contact point is the investigation webhook in M4. No data counts as OK, because local clusters exist only while someone works.
+
+| Rule | Fires when | For | Why |
+| --- | --- | --- | --- |
+| Tenant over budget | A tenant got a `429` with reason `RateLimit` in the last 5 minutes | 0 s | G1: a tenant over budget gets a 429 and an alert. The 50 and 80% steps need the budget as a metric, which the gateway does not export yet |
+| Argo CD repo server down | `argocd-repo-server` has no available replica | 5 min | Without it Argo CD cannot render manifests, yet applications keep showing their last status, Synced included. Only an outside signal sees it |
 
 ## Pipeline responsibilities (Alloy)
 
@@ -112,6 +119,8 @@ The Grafana Cloud free tier allows 10,000 active metric series, 50 GB of logs an
 | OpenTelemetry Demo | 2,500 | Drop unused histograms |
 | Evals and Kade metrics | 500 | Low-cardinality labels only |
 | Headroom | 1,000 | |
+
+The allowlist for scraped pods and Services is `annotationAutodiscovery.metricsTuning.includeMetrics` in `platform/gitops/components/observability/values.yaml`. A new component's metrics are dropped until they are added there.
 
 Log and trace volume is controlled with tail sampling and by turning off content capture for load and batch tenants.
 
