@@ -11,4 +11,4 @@ spec:
     allowed: [kade-default]
     default: kade-default
   budget:
-    externalTokensPerMonth: 0
+    externalTokensPerHour: 0

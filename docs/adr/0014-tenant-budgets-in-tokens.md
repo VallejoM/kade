@@ -1,6 +1,6 @@
 # ADR-0014: Tenant budgets are enforced in tokens; EUR is reported, not enforced
 
-- Status: accepted
+- Status: accepted. The windows (`tokensPerDay`, `externalTokensPerMonth`) and the global rate-limit service are replaced by [ADR-0022](0022-budget-windows.md); tokens enforced and EUR reported still hold.
 - Deciders: Kade maintainers
 
 ## Context and problem statement

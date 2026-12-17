@@ -12,7 +12,7 @@ Tenants call one OpenAI-compatible endpoint and choose a model alias in the body
 - The model is in the request body. Gateway API route matching only sees the path and headers.
 - One endpoint per tenant, OpenAI compatible: clients change the model name, not the URL.
 - Failover from `kade-default` to `kade-eu` without client changes.
-- Tokens to external providers must be countable apart from local tokens: `budget.externalTokensPerMonth` ([ADR-0014](0014-tenant-budgets-in-tokens.md)).
+- Tokens to external providers must be countable apart from local tokens: `budget.externalTokensPerHour` ([ADR-0014](0014-tenant-budgets-in-tokens.md), [ADR-0022](0022-budget-windows.md)).
 - No new component unless the gateway cannot do it.
 
 ## Considered options
