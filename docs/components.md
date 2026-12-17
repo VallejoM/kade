@@ -80,7 +80,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | llm-d-inference-sim | `v1.2.0` by digest | `platform/gitops/components/inference-sim/deployment.yaml` | M1 |
 | Grafana Alloy / k8s-monitoring chart | chart `k8s-monitoring` 4.6.4 (alloy-operator 0.11.0); `grafana/alloy` v1.23.0, `grafana/alloy-operator` 1.17.0 and `kube-state-metrics` v2.21.0 by digest | `platform/gitops/root/templates/apps/observability.yaml`, `platform/gitops/components/observability/values.yaml` | M1 |
 | grafana-operator | chart `grafana-operator` 5.26.0 from `ghcr.io/grafana/helm-charts`; `ghcr.io/grafana/grafana-operator` v5.26.0 by digest | `platform/gitops/root/templates/apps/grafana-operator.yaml`, `platform/gitops/components/grafana-operator/values.yaml` | M1 |
-| OpenTelemetry GenAI semantic conventions | commit | `docs/observability.md` | M1 |
+| OpenTelemetry GenAI semantic conventions | [semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai) `v0.1.0` at commit `d0e74ba` | `docs/observability.md` | M1 |
 | OpenTelemetry Demo | | `workloads/shop` | M2 |
 | EKS / Kubernetes | | `platform/infra/terraform` | M3 |
 | Karpenter | | `platform/infra/terraform` | M3 |

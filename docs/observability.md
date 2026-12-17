@@ -13,19 +13,19 @@ Kade is observed with OpenTelemetry from the agent to the GPU. The same telemetr
 
 The GenAI, provider-specific and MCP conventions moved out of the core repository into [open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai) with core release v1.42.0, and they are still in Development status. Consequences for Kade:
 
-- Pin the conventions to a commit of that repository and record it in [components.md](components.md).
+- Kade targets [v0.1.0](https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/CHANGELOG.md) of that repository, pinned in [components.md](components.md). Names that Kade writes itself, such as `gen_ai.provider.name` values in incident labels, follow it.
 - Where instrumentation supports it, set `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`.
 - Maintain a compatibility table: which convention generation each component emits. Gaps found here become upstream issues.
 
-| Component | Emits | Notes |
-| --- | --- | --- |
-| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider); access log on standard output | `kade.tenant.id` on spans and in the access log and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing`, `frontend.accessLog` and `frontend.metrics` in the gateway's `tracing` policy). Every request is traced, including those whose `traceparent` asks not to be |
-| vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Enable with the OTLP traces endpoint flag |
-| OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Keep the normalisation when routing through Alloy |
-| Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | OTLP over gRPC only |
-| `triage-agent` (Pydantic AI) | `invoke_agent`, `chat`, `execute_tool` spans | Plain OTLP exporter, no vendor SDK |
-| `knowledge-mcp` | MCP server spans, embeddings spans, database spans | Manual where needed |
-| Eval harness | `gen_ai.evaluation.result` events and `kade.eval.*` metrics | Links each score to the investigation trace |
+| Component | Emits | Generation | Notes |
+| --- | --- | --- | --- |
+| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider); access log on standard output | v1.8.1: core v1.40.0, before v0.1.0. Token usage is the `gen_ai.client.token.usage` histogram with `gen_ai.token.type`, which v0.1.0 replaced with `gen_ai.client.inference.operation.input_tokens` and `.output_tokens`; time to first token is `gen_ai.server.time_to_first_token`. Provider values match v0.1.0 (`mistral`) | `kade.tenant.id` on spans and in the access log and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing`, `frontend.accessLog` and `frontend.metrics` in the gateway's `tracing` policy). Every request is traced, including those whose `traceparent` asks not to be. An upgrade can rename these metrics: check the dashboard, the alert rules and the Alloy allowlist |
+| vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Not deployed yet | Enable with the OTLP traces endpoint flag |
+| OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Not deployed yet | Keep the normalisation when routing through Alloy |
+| Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | Not deployed yet | OTLP over gRPC only |
+| `triage-agent` (Pydantic AI) | `invoke_agent`, `chat`, `execute_tool` spans | Not built yet | Plain OTLP exporter, no vendor SDK |
+| `knowledge-mcp` | MCP server spans, embeddings spans, database spans | Not built yet | Manual where needed |
+| Eval harness | `gen_ai.evaluation.result` events and `kade.eval.*` metrics | Not built yet | Links each score to the investigation trace |
 
 ## Trace model
 
