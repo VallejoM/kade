@@ -39,7 +39,7 @@ just down     # delete the cluster
 
 Telemetry goes to Grafana Cloud when `.env` has `GRAFANA_CLOUD_OTLP_ENDPOINT`, `GRAFANA_CLOUD_INSTANCE_ID` and `GRAFANA_CLOUD_TOKEN`, from the OpenTelemetry tile of a Grafana Cloud stack (a token with write access to metrics and traces). `just up` turns them into a Secret; without them Alloy runs and drops everything. After changing them, run `just grafana-cloud-secret`.
 
-`just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD, applies the root Application and waits up to 10 minutes for every Application to be Synced and Healthy. `KADE_REVISION=<branch, tag or SHA> just up` deploys that revision instead of `main`; it must be pushed to GitHub. See [platform/gitops](../gitops/README.md) for what happens next.
+`just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD, applies the root Application and waits up to 10 minutes for every Application to be Synced and Healthy. `KADE_REVISION=<branch, tag or SHA> just up` deploys that revision instead of `main`; it must be pushed to GitHub. `KADE_CLUSTER=<name>` runs a second cluster next to the first, but its telemetry still carries `cluster="kade-local"` (set in Git, in `components/observability/values.yaml`): with the same Grafana Cloud credentials, the two clusters' series mix in the dashboards and alerts. See [platform/gitops](../gitops/README.md) for what happens next.
 
 ## The cluster
 

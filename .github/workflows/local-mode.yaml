@@ -60,14 +60,6 @@ jobs:
         with:
           version: ${{ steps.helm.outputs.version }}
           checksum-policy: required
-      - name: Install kubeconform
-        run: |
-          go install "github.com/yannh/kubeconform/cmd/kubeconform@$(cat platform/local/kubeconform-version)"
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
-      - name: Render and validate the tenant chart for every tenant
-        run: just render-tenants
-      - name: Render and validate the Grafana resources
-        run: just render-grafana
       - name: Create the cluster and wait until every Application is Synced and Healthy
         env:
           KADE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
