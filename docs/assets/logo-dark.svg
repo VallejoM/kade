@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 232 80" width="232" height="80" role="img" aria-labelledby="t">
+  <title id="t">Kade</title>
+  <g fill="none" stroke="#0d1117" stroke-opacity="0.3" stroke-width="1.5">
+    <rect x="26" y="8" width="28" height="16" rx="2" fill="#8B84E8" stroke="none"/>
+    <path d="M32 11v10M38 11v10M44 11v10M50 11v10"/>
+    <rect x="10" y="26" width="29" height="16" rx="2" fill="#5DCAA5" stroke="none"/>
+    <path d="M16 29v10M22 29v10M28 29v10M34 29v10"/>
+    <rect x="41" y="26" width="29" height="16" rx="2" fill="#F0997B" stroke="none"/>
+    <path d="M47 29v10M53 29v10M59 29v10M65 29v10"/>
+  </g>
+  <rect x="4" y="44" width="72" height="6" rx="2" fill="#e6edf3"/>
+  <g fill="#e6edf3">
+    <rect x="12" y="50" width="5" height="9"/>
+    <rect x="37.5" y="50" width="5" height="9"/>
+    <rect x="63" y="50" width="5" height="9"/>
+  </g>
+  <g fill="none" stroke="#85B7EB" stroke-width="3" stroke-linecap="round">
+    <path d="M4 64q6-4 12 0t12 0t12 0t12 0t12 0t12 0"/>
+    <path d="M16 73q6-4 12 0t12 0t12 0t12 0" stroke-opacity="0.55"/>
+  </g>
+  <text x="92" y="57" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="52" font-weight="700" letter-spacing="-1" fill="#e6edf3">kade</text>
+</svg>

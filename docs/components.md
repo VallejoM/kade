@@ -71,6 +71,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | kind and node image | kind `v0.33.0`; `kindest/node:v1.37.0` by digest | `platform/local/kind-version`, `justfile` | M1 |
 | Helm | `v4.3.3` | `platform/local/helm-version`, read by the justfile and CI | M1 |
 | kubeconform | `v0.8.0` | `platform/local/kubeconform-version`, read by the justfile and CI | M1 |
+| vhs | `v0.12.1`, records the README demo; not part of the platform | `docs/assets/demo.tape` | M1 |
 | CRD schemas for kubeconform | [datreeio/CRDs-catalog](https://github.com/datreeio/CRDs-catalog) at commit `c8d113b` | `justfile` (`crd_schemas`) | M1 |
 | Argo CD | chart `argo-cd` 10.20.9 (Argo CD v3.6.6); `quay.io/argoproj/argocd` and the chart's Redis image by digest | `justfile`, `platform/gitops/root/templates/apps/argocd.yaml`, `platform/gitops/bootstrap/argocd-values.yaml` | M1 |
 | agentgateway | charts `agentgateway` and `agentgateway-crds` v1.8.1 from `ghcr.io/agentgateway/charts`; controller and proxy images by digest | `platform/gitops/root/templates/apps/agentgateway*.yaml`, `platform/gitops/components/agentgateway/values.yaml` | M1 |

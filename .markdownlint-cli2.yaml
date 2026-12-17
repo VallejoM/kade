@@ -5,9 +5,9 @@ config:
   # Allow repeated headings in different sections (for example "Consequences").
   MD024:
     siblings_only: true
-  # Inline HTML is not used, but keep the door open for <details>.
+  # Collapsible sections, and the centred header of the README with a logo for light and dark mode.
   MD033:
-    allowed_elements: [details, summary, br]
+    allowed_elements: [details, summary, br, h1, p, a, img, picture, source, strong, code]
   # Tables use leading and trailing pipes.
   MD055:
     style: leading_and_trailing
