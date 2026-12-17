@@ -71,7 +71,7 @@ check 404 "$(curl -s -o "$work/body" -w '%{http_code}' -X POST "http://127.0.0.1
 traced() {
   local flags=$1 what=$2 id line=""
   id=$(openssl rand -hex 16)
-  curl -s -o "$work/body" -X POST "${base}/shop/v1/chat/completions" -H "Authorization: Bearer $shop" \
+  curl -s -o "$work/body" -X POST "${base}/shop/v1/chat/completions" -H @"$shop_auth" \
     -H 'Content-Type: application/json' -H "traceparent: 00-${id}-$(openssl rand -hex 8)-${flags}" \
     -d "$(chat kade-default 8 false hello)"
   for _ in $(seq 15); do
