@@ -55,7 +55,7 @@ This document describes Kade v1. Each technology choice links to the decision re
 
 1. A pull request adds `tenants/<name>.yaml` ([format](../tenants/README.md)).
 2. CI validates the file against the JSON schema.
-3. After merge, Argo CD renders the tenant chart: namespace, NetworkPolicy, gateway key and policies (models, limits, budget, MCP allowlist, priority), external secret, budget and SLO alerts, and a dashboard.
+3. After merge, Argo CD renders the tenant chart. Today (M1): namespace, NetworkPolicies, route and gateway policy (key, model allowlist, token limits). Later: external routing and external token limit (#10), key created on merge (#44), priority (M3), MCP allowlist (M4), budget and SLO alerts and a dashboard (M6). The [tenant chart README](../platform/charts/tenant/README.md#renders) tracks each field.
 
 ## Tenancy model
 

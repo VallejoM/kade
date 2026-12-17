@@ -48,6 +48,17 @@ Chosen option: **vLLM behind an InferencePool with the llm-d router as endpoint 
 
 Use a plain Service in front of vLLM and keep KEDA; routing quality drops but nothing else changes. If the endpoint picker is the problem, the pool's failure mode can be set to fail open.
 
+## What M1 changed
+
+M1 ran the routing half of this decision with the simulator. The serving half (vLLM, KEDA, GPU) starts in M3.
+
+| Finding | Consequence |
+| --- | --- |
+| At zero replicas `vllm:num_requests_waiting` does not exist, so KEDA on that metric can never wake vLLM | Proposed: scale from zero on the endpoint picker's flow-control queue ([ADR-0017](0017-scale-from-zero.md)); to confirm in M3 |
+| Every chat completion went to the `kade-default` pool, whatever model the client named | Proposed: route by model name with `AgentgatewayModel` ([ADR-0016](0016-model-routing.md)), issue #10 |
+| The endpoint picker exports over a thousand series | Allowlist in Alloy ([observability](../observability.md#cardinality-and-volume-budget)) |
+| The simulator's context is 1024 tokens and it sends streamed usage only when asked | The smoke test sizes prompts below 1024 tokens and uses the second fact to prove the gateway adds `include_usage` |
+
 ## Pros and cons of the options
 
 ### InferencePool with the llm-d router

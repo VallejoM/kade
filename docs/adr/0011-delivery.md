@@ -46,6 +46,21 @@ CI checks on every pull request; Scorecard score tracked; a fresh-clone test bef
 
 Flux is a drop-in replacement for the GitOps layer; the Helm values do not change.
 
+## What M1 changed
+
+The decision holds. Traps and additions from M1, most of them also in the gotchas of [AGENTS.md](../../AGENTS.md#gotchas):
+
+| Finding | Consequence |
+| --- | --- |
+| The root Application rendered `main` for some apps, so CI deployed `main`, not the PR | The app-of-apps is a chart parametrised by revision ([ADR-0012](0012-parametrised-root.md)) |
+| Helm 4 applies server-side and conflicts with the `argocd-controller` field manager | `just argocd-reinstall` passes `--force-conflicts` on Helm 4 only |
+| Argo CD keeps showing Synced when the repo server is down | One alert rule on the repo server's availability |
+| Argo CD's built-in health checks call some CRs Healthy when they are not (grafana-operator resources with no matching instance, the Alloy CR) | Custom Lua health checks in `bootstrap/argocd-values.yaml` |
+| Helm renders large integers from values as `1e+06` | `int64` in templates |
+| A path-filtered workflow cannot be a required check | Local mode always reports one `Local mode` result |
+| CI pulls from Docker Hub and sometimes gets 429 | New images come from registries without that limit where possible (ECR Public for BusyBox); `kindest/node` and Alloy still come from Docker Hub |
+| Rulesets and repository settings cannot be changed from the agent sessions | They are code in `.github/rulesets/`, applied by the maintainer with `gh api` |
+
 ## More information
 
 - [Argo CD](https://argo-cd.readthedocs.io)
