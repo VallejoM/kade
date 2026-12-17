@@ -91,6 +91,18 @@
     },
     {
       "customType": "regex",
+      "description": "kubeconform version read by the justfile and CI",
+      "managerFilePatterns": [
+        "/^platform/local/kubeconform-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "yannh/kubeconform"
+    },
+    {
+      "customType": "regex",
       "description": "kind node image, pinned by digest in the justfile",
       "managerFilePatterns": [
         "/^justfile$/"

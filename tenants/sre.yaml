@@ -11,9 +11,9 @@ spec:
     default: kade-default
   limits:
     tokensPerMinute: 60000
-    tokensPerDay: 3000000
+    tokensPerHour: 1500000
   budget:
-    externalTokensPerMonth: 5000000
+    externalTokensPerHour: 300000
     alertAtPercent: [50, 80, 100]
   mcp:
     allowedServers: [grafana, tempo, kubernetes, knowledge]

@@ -1,0 +1,18 @@
+# expect: 'tokensPerDay' was unexpected
+apiVersion: kade/v1alpha1
+kind: Tenant
+metadata:
+  name: example
+spec:
+  owner: example-team
+  purpose: Clusters live for hours, so the gateway enforces no daily window (ADR-0022)
+  priority: batch
+  models:
+    allowed: [kade-default]
+    default: kade-default
+  limits:
+    tokensPerMinute: 60000
+    tokensPerHour: 1000000
+    tokensPerDay: 2000000
+  budget:
+    externalTokensPerHour: 0

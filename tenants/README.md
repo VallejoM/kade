@@ -25,9 +25,9 @@ spec:
     default: kade-default
   limits:
     tokensPerMinute: 60000
-    tokensPerDay: 2000000
+    tokensPerHour: 1000000
   budget:
-    externalTokensPerMonth: 3000000  # 0 blocks external models
+    externalTokensPerHour: 200000  # 0 blocks external models
     alertAtPercent: [50, 80, 100]
   mcp:
     allowedServers: [shop]   # grafana | tempo | kubernetes | knowledge | shop
@@ -50,8 +50,8 @@ Each tenant has its own route and key ([tenant chart](../platform/charts/tenant/
 
 ## Limits and budget
 
-- `limits` cap throughput on all of the tenant's traffic, self-hosted included, to protect shared capacity. In M1, `tokensPerMinute` is enforced per gateway replica; `tokensPerDay` and the budget need the global rate-limit service (#12).
-- `budget.externalTokensPerMonth` caps input plus output tokens to external providers (`kade-eu`, `kade-judge`), failover included. `0` blocks external models. The gateway counts tokens, not money, so cost in EUR is reported on the dashboard, not enforced ([ADR-0014](../docs/adr/0014-tenant-budgets-in-tokens.md)).
+- `limits` cap throughput on all of the tenant's traffic, self-hosted included, to protect shared capacity. The gateway enforces both windows; its counters live in the gateway pod, so they start again with every cluster ([ADR-0022](../docs/adr/0022-budget-windows.md)).
+- `budget.externalTokensPerHour` caps input plus output tokens per hour to external providers (`kade-eu`, `kade-judge`), failover included. `0` blocks external models. It is rendered with external routing (#10). The gateway counts tokens, not money, so cost in EUR is reported on the dashboard ([ADR-0014](../docs/adr/0014-tenant-budgets-in-tokens.md)). The monthly money cap is the spending limit set at each provider, not a tenant field ([ADR-0022](../docs/adr/0022-budget-windows.md)).
 - `models.default` must be one of `models.allowed`.
 
 ## Placeholder workloads

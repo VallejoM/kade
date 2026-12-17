@@ -71,6 +71,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | kind and node image | kind `v0.33.0`; `kindest/node:v1.37.0` by digest | `platform/local/kind-version`, `justfile` | M1 |
 | Helm | `v4.3.3` | `platform/local/helm-version`, read by the justfile and CI | M1 |
 | kubeconform | `v0.8.0` | `platform/local/kubeconform-version`, read by the justfile and CI | M1 |
+| just (CI) | `1.59.0` | `just-version` in `.github/workflows/` | M1 |
 | CRD schemas for kubeconform | [datreeio/CRDs-catalog](https://github.com/datreeio/CRDs-catalog) at commit `c8d113b` | `justfile` (`crd_schemas`) | M1 |
 | Argo CD | chart `argo-cd` 10.20.9 (Argo CD v3.6.6); `quay.io/argoproj/argocd` and the chart's Redis image by digest | `justfile`, `platform/gitops/root/templates/apps/argocd.yaml`, `platform/gitops/bootstrap/argocd-values.yaml` | M1 |
 | agentgateway | charts `agentgateway` and `agentgateway-crds` v1.8.1 from `ghcr.io/agentgateway/charts`; controller and proxy images by digest | `platform/gitops/root/templates/apps/agentgateway*.yaml`, `platform/gitops/components/agentgateway/values.yaml` | M1 |
@@ -81,7 +82,7 @@ Filled in when each component is first deployed, so that every pin is a version 
 | Grafana Alloy / k8s-monitoring chart | chart `k8s-monitoring` 4.6.4 (alloy-operator 0.11.0); `grafana/alloy` v1.23.0, `grafana/alloy-operator` 1.17.0 and `kube-state-metrics` v2.21.0 by digest | `platform/gitops/root/templates/apps/observability.yaml`, `platform/gitops/components/observability/values.yaml` | M1 |
 | grafana-operator | chart `grafana-operator` 5.26.0 from `ghcr.io/grafana/helm-charts`; `ghcr.io/grafana/grafana-operator` v5.26.0 by digest | `platform/gitops/root/templates/apps/grafana-operator.yaml`, `platform/gitops/components/grafana-operator/values.yaml` | M1 |
 | BusyBox (tenant placeholder workloads) | `public.ecr.aws/docker/library/busybox:1.38.0` by digest; the Docker official image from ECR Public, which has no Docker Hub pull limit | `platform/gitops/components/tenant-placeholders/base/deployment.yaml` | M1 |
-| OpenTelemetry GenAI semantic conventions | commit | `docs/observability.md` | M1 |
+| OpenTelemetry GenAI semantic conventions | [semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai) `v0.1.0` at commit `d0e74ba` | `docs/observability.md` | M1 |
 | OpenTelemetry Demo | | `workloads/shop` | M2 |
 | EKS / Kubernetes | | `platform/infra/terraform` | M3 |
 | Karpenter | | `platform/infra/terraform` | M3 |

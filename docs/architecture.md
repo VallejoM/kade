@@ -87,7 +87,7 @@ Local mode is the default development loop and must stay green in CI. Cloud mode
 
 | Namespace | Contents |
 | --- | --- |
-| `kade-gateway` | agentgateway and its rate-limit service |
+| `kade-gateway` | agentgateway |
 | `kade-inference` | vLLM pods, InferencePool, endpoint picker, KEDA scaled object |
 | `kade-mcp` | Grafana, Tempo and Kubernetes MCP servers, `knowledge-mcp` |
 | `kade-knowledge` | PostgreSQL with pgvector (CloudNativePG) |
@@ -127,6 +127,6 @@ Summary: OpenTelemetry SDKs and native instrumentation everywhere, GenAI semanti
 | EKS control plane | Every hour the cluster exists | Session-based: `just cloud-down` and a scheduled destroy job |
 | GPU node (L4, spot) | Every hour the node runs | Karpenter consolidation and KEDA scale to zero |
 | CPU nodes | Every hour they run | Spot, small instance types, consolidation |
-| External APIs | Per token | Per-tenant monthly token budgets at the gateway; EUR reported from telemetry ([ADR-0014](adr/0014-tenant-budgets-in-tokens.md)) |
+| External APIs | Per token | Per-tenant hourly token limits at the gateway, a monthly spending limit at each provider, EUR reported from telemetry ([ADR-0014](adr/0014-tenant-budgets-in-tokens.md), [ADR-0022](adr/0022-budget-windows.md)) |
 | Grafana Cloud | Above free-tier limits | Cardinality budget and sampling in Alloy |
 | Everything | When something is left running | AWS Budgets alarms and a nightly destroy job |

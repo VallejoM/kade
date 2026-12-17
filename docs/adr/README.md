@@ -24,7 +24,7 @@ Rules:
 | [0011](0011-delivery.md) | GitOps with Argo CD, Terraform, pinned supply chain | accepted |
 | [0012](0012-parametrised-root.md) | Render the app-of-apps from a Helm chart parametrised by environment and revision | accepted |
 | [0013](0013-machine-checkable-labels.md) | Closed taxonomy and typed evidence matchers in incident labels | accepted |
-| [0014](0014-tenant-budgets-in-tokens.md) | Tenant budgets are enforced in tokens; EUR is reported, not enforced | accepted |
+| [0014](0014-tenant-budgets-in-tokens.md) | Tenant budgets are enforced in tokens; EUR is reported, not enforced | accepted, windows amended by [0022](0022-budget-windows.md) |
 | [0015](0015-tenant-routes-in-platform-namespace.md) | One route and one policy per tenant, in the gateway namespace | proposed |
 | [0016](0016-model-routing.md) | Route by model name with AgentgatewayModel, failover as a virtual model | proposed |
 | [0017](0017-scale-from-zero.md) | Wake vLLM from zero on the endpoint picker's flow-control queue | proposed |
@@ -32,3 +32,4 @@ Rules:
 | [0019](0019-validate-the-evaluator.md) | Validate the scorer with golden verdicts and the judge against hand labels before reporting | proposed |
 | [0020](0020-otel-demo-version.md) | OpenTelemetry Demo 3.2.0 for the shop tenant; AI faults from the agent's flags | accepted |
 | [0021](0021-grafana-content-as-code.md) | Deliver dashboards and alert rules to Grafana Cloud with the grafana-operator | proposed |
+| [0022](0022-budget-windows.md) | Token limits per minute and per hour at the gateway; monthly spend capped at the provider | accepted |
