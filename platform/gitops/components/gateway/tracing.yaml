@@ -9,7 +9,6 @@ spec:
       name: kade
   frontend:
     tracing:
-      # OTLP gRPC endpoint that Alloy serves from issue #14. Until then spans are dropped.
       url: http://otlp.kade-observability.svc.cluster.local:4317
       randomSampling: "true"
       # A client that sends a traceparent with the sampled flag off would otherwise switch off the

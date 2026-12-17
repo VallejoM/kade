@@ -49,5 +49,5 @@ router:
   monitoring:
     prometheus:
       auth:
-        # Alloy (#14) scrapes by annotation without a token; true would also add a ClusterRole.
+        # Alloy scrapes by annotation without a token; true would also add a ClusterRole.
         enabled: false
