@@ -221,7 +221,9 @@ tenant-keys:
     done
     for s in $(kubectl get secrets -n kade-gateway -l kade/tenant -o jsonpath='{.items[*].metadata.name}'); do
       t="${s#tenant-}"; t="${t%-key}"
-      if ! kubectl get namespace "tenant-${t}" >/dev/null 2>&1; then
+      # An assignment, so that set -e stops on an API error instead of deleting a live tenant's key.
+      ns=$(kubectl get namespace "tenant-${t}" --ignore-not-found -o name)
+      if [ -z "$ns" ]; then
         kubectl delete secret "$s" -n kade-gateway
       fi
     done
