@@ -56,6 +56,35 @@ check 404 "$(request shop "$shop" PUT chat/completions "$(chat kade-default 8 fa
 check 404 "$(curl -s -o "$work/body" -w '%{http_code}' -X POST "http://127.0.0.1:${port}/v1/chat/completions" \
   -H "Authorization: Bearer $shop" -d "$(chat kade-default 8 false hello)")" "no tenant prefix"
 
+# Every request is traced and attributed: the gateway continues the client's trace, records a span even
+# when the client's traceparent asks it not to, and tags the access log and the metrics with the tenant.
+traced() {
+  local flags=$1 what=$2 id line=""
+  id=$(openssl rand -hex 16)
+  curl -s -o "$work/body" -X POST "${base}/shop/v1/chat/completions" -H "Authorization: Bearer $shop" \
+    -H 'Content-Type: application/json' -H "traceparent: 00-${id}-$(openssl rand -hex 8)-${flags}" \
+    -d "$(chat kade-default 8 false hello)"
+  for _ in $(seq 15); do
+    line=$(kubectl logs -n kade-gateway -l gateway.networking.k8s.io/gateway-name=kade --since=10m --tail=-1 | grep "$id" | head -1 || true)
+    [ -n "$line" ] && break
+    sleep 1
+  done
+  echo "$line" >"$work/body"
+  if [ -z "$line" ]; then
+    check found missing "shop: ${what}: access log line with the client's trace ID"
+    return
+  fi
+  # The access log has a span ID only when the gateway recorded a span.
+  check yes "$(grep -Eq 'span\.id[=:" ]+[0-9a-f]{16}' <<<"$line" && echo yes || echo no)" "shop: ${what}: gateway span in the client's trace"
+  check yes "$(grep -Eq 'kade\.tenant\.id[=:" ]+shop' <<<"$line" && echo yes || echo no)" "shop: ${what}: tenant in the access log"
+}
+traced 01 "sampled traceparent"
+traced 00 "traceparent asking not to sample"
+
+pod=$(kubectl get pods -n kade-gateway -l gateway.networking.k8s.io/gateway-name=kade -o jsonpath='{.items[0].metadata.name}')
+kubectl get --raw "/api/v1/namespaces/kade-gateway/pods/${pod}:15020/proxy/metrics" >"$work/body"
+check yes "$(grep -q 'kade_tenant_id="shop"' "$work/body" && echo yes || echo no)" "gateway metrics labelled with the tenant"
+
 # The client does not ask for usage. The simulator sends it only when asked, so a usage chunk
 # proves the gateway added stream_options.include_usage, which the token limit depends on.
 check 200 "$(request shop "$shop" POST chat/completions "$(chat kade-default 8 true hello)")" "shop: streaming"

@@ -226,7 +226,7 @@ tenant-keys:
       fi
     done
 
-# Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming and the token limit
+# Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming, the token limit and tenant attribution
 smoke:
     tests/smoke/gateway.sh
 

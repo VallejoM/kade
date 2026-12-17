@@ -19,7 +19,7 @@ The GenAI, provider-specific and MCP conventions moved out of the core repositor
 
 | Component | Emits | Notes |
 | --- | --- | --- |
-| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider) | `kade.tenant.id` on spans and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing.attributes` and `frontend.metrics` in the gateway's `tracing` policy) |
+| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider); access log on standard output | `kade.tenant.id` on spans and in the access log and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing`, `frontend.accessLog` and `frontend.metrics` in the gateway's `tracing` policy). Every request is traced, including those whose `traceparent` asks not to be |
 | vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Enable with the OTLP traces endpoint flag |
 | OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Keep the normalisation when routing through Alloy |
 | Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | OTLP over gRPC only |
@@ -56,6 +56,8 @@ Context propagation: W3C Trace Context and Baggage over HTTP; the MCP `_meta` fi
 | `kade.eval.run_id` | Eval telemetry | Groups scores from one eval run |
 
 Tenant attribution: Alloy's Kubernetes attributes processor maps the namespace `tenant-<name>` to `kade.tenant.id`. Gateway telemetry gets the tenant from the key: each key carries `{"tenant": "<name>"}` as metadata, and the gateway policy adds it to every span and metric with the CEL expression `apiKey.tenant`. Requests rejected before authentication (401) have no tenant: spans omit the attribute and metrics label it `unknown`.
+
+Audit trail: the gateway's spans are the record of every model call (who, which model, how many tokens, what answer status), as `vision.md` and `security.md` promise. The gateway traces every request it receives, whatever the client's `traceparent` says, and Alloy must never sample gateway spans away. The access log on standard output carries the same tenant and trace ID for debugging with `kubectl logs`; it is not exported. CI checks both ([`tests/smoke/gateway.sh`](../tests/smoke/gateway.sh)).
 
 ## Metrics
 
@@ -103,7 +105,7 @@ Alert rules in place, all Grafana-managed. They fire and show in Grafana Alertin
 - Receive OTLP from all workloads; scrape Prometheus endpoints of vLLM, DCGM, agentgateway, KEDA, Karpenter and kube-state-metrics.
 - Add Kubernetes attributes and map namespaces to tenants.
 - Drop metrics not on the allowlist (cardinality budget below).
-- Tail sampling: keep all investigation traces, all error traces and slow traces; sample the rest.
+- Tail sampling: keep all investigation traces, all error traces, slow traces and every gateway span; sample the rest.
 - Remove prompt and completion content for tenants with content capture off.
 - Export to Grafana Cloud. A second exporter can be added for portability tests.
 

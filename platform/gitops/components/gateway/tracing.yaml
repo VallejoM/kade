@@ -12,6 +12,9 @@ spec:
       # OTLP gRPC endpoint that Alloy serves from issue #14. Until then spans are dropped.
       url: http://otlp.kade-observability.svc.cluster.local:4317
       randomSampling: "true"
+      # A client that sends a traceparent with the sampled flag off would otherwise switch off the
+      # gateway's spans for its own requests, and those spans are the audit trail.
+      parentNotSampled: "true"
       attributes:
         add:
           # apiKey.tenant is the metadata `just tenant-keys` writes next to each key.
@@ -21,4 +24,9 @@ spec:
       attributes:
         add:
           - name: kade_tenant_id
+            expression: apiKey.tenant
+    accessLog:
+      attributes:
+        add:
+          - name: kade.tenant.id
             expression: apiKey.tenant
