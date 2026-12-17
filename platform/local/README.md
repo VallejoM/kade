@@ -12,7 +12,8 @@ Runs Kade on a laptop with [kind](https://kind.sigs.k8s.io). No GPU is needed: m
 | --- | --- |
 | kind cluster, `just up`, `just down`, `just doctor` | Done |
 | Argo CD bootstrap and the `local` environment | Done |
-| Gateway, simulators, tenants, telemetry | Later M1 steps |
+| Gateway, simulators, tenants | Done |
+| Telemetry to Grafana Cloud through Alloy | Done |
 
 ## Requirements
 
@@ -35,6 +36,8 @@ just doctor   # check tools, Docker and its memory
 just up       # create the cluster, install Argo CD, apply the root, wait until everything is Synced and Healthy (safe to run again)
 just down     # delete the cluster
 ```
+
+Telemetry goes to Grafana Cloud when `.env` has `GRAFANA_CLOUD_OTLP_ENDPOINT`, `GRAFANA_CLOUD_INSTANCE_ID` and `GRAFANA_CLOUD_TOKEN`, from the OpenTelemetry tile of a Grafana Cloud stack (a token with write access to metrics and traces). `just up` turns them into a Secret; without them Alloy runs and drops everything. After changing them, run `just grafana-cloud-secret`.
 
 `just up` creates a cluster named `kade`, switches `kubectl` to the context `kind-kade`, installs Argo CD, applies the root Application and waits up to 10 minutes for every Application to be Synced and Healthy. `KADE_REVISION=<branch, tag or SHA> just up` deploys that revision instead of `main`; it must be pushed to GitHub. See [platform/gitops](../gitops/README.md) for what happens next.
 
