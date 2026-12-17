@@ -41,6 +41,10 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 
 A route straight to an InferencePool is plain HTTP for agentgateway: it picks the endpoint but does not parse the LLM API. It reads no token usage, so a token rate limit never fires, and it emits no `gen_ai.*` telemetry. Chat completions therefore go to the `AgentgatewayBackend` `kade-default` in `kade-inference` (`ai.provider.custom` with the pool as `backendRef`), which still asks the endpoint picker for the pod. That backend has no models format, so `GET /models` goes to the pool directly. Tested in kind: 429 after the limit with the AI backend, never without it.
 
+## Validation
+
+The chart carries `values.schema.json`, a generated copy of [`tenants/schema/tenant.schema.json`](../../../tenants/schema/tenant.schema.json) without the top-level `additionalProperties: false`, so that the chart's own values pass. Helm validates every render against it, so Argo CD refuses an invalid tenant file even if one reached `main`; CI already rejects it earlier. Helm cannot follow a `$ref` outside the chart, hence the copy. After changing the tenant schema, run `python tests/schemas/check_chart_schema.py --write`; a pre-commit hook fails when the copy is stale.
+
 ## Keys
 
 Keys never come from Git. `just tenant-keys` (run by `just up`) does this for every namespace labelled `kade/tenant`:
