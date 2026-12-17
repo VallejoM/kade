@@ -140,8 +140,12 @@ reach() {
   check "$1" "${got:-no answer}" "$3"
 }
 
-probe tenant-shop kade.kade-gateway.svc.cluster.local:80 "$model_server" kubernetes.default.svc.cluster.local:443 1.1.1.1:443
-reach open kade.kade-gateway.svc.cluster.local:80 "tenant pod: gateway"
+gateway_pod=$(kubectl get pods -n kade-gateway -l gateway.networking.k8s.io/gateway-name=kade -o jsonpath='{.items[0].status.podIP}'):80
+dns=$(kubectl get service -n kube-system kube-dns -o jsonpath='{.spec.clusterIP}'):53
+probe tenant-shop kade.kade-gateway.svc.cluster.local:80 "$gateway_pod" "$dns" "$model_server" kubernetes.default.svc.cluster.local:443 1.1.1.1:443
+reach open "$dns" "tenant pod: DNS"
+reach open "$gateway_pod" "tenant pod: gateway pod"
+reach open kade.kade-gateway.svc.cluster.local:80 "tenant pod: gateway Service"
 reach closed "$model_server" "tenant pod: model server"
 reach closed kubernetes.default.svc.cluster.local:443 "tenant pod: Kubernetes API"
 reach closed 1.1.1.1:443 "tenant pod: internet"
