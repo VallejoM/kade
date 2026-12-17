@@ -51,3 +51,47 @@ configs:
         end
       end
       return {status = "Progressing", message = "Waiting for the alloy-operator to install the release"}
+    # Overrides Argo CD's built-in checks for this group: those report Healthy when a resource has no matching Grafana instance.
+    # A wildcard needs this block form: a ConfigMap key cannot contain `*`.
+    resource.customizations: |
+      grafana.integreatly.org/*:
+        health.lua: |
+          if obj.kind == "Grafana" then
+            if obj.status == nil or obj.status.stageStatus == nil then
+              return {status = "Progressing", message = "Waiting for the grafana-operator"}
+            end
+            if obj.status.stageStatus == "failed" then
+              return {status = "Degraded", message = (obj.status.lastMessage or obj.status.stage)}
+            end
+            if obj.status.stage == "complete" and obj.status.stageStatus == "success" then
+              return {status = "Healthy", message = ""}
+            end
+            return {status = "Progressing", message = obj.status.stage}
+          end
+          local conditions = {}
+          if obj.status ~= nil and obj.status.conditions ~= nil then
+            conditions = obj.status.conditions
+          end
+          for _, c in ipairs(conditions) do
+            if (c.type == "InvalidSpec" or c.type == "NoMatchingInstance") and c.status == "True" then
+              return {status = "Degraded", message = c.type .. ": " .. (c.message or "")}
+            end
+          end
+          -- Argo CD runs this without Lua's string library, so the types are listed instead of matched by suffix.
+          local synced = {
+            DashboardSynchronized = true, FolderSynchronized = true, AlertGroupSynchronized = true,
+            ContactPointSynchronized = true, NotificationPolicySynchronized = true,
+            NotificationTemplateSynchronized = true, MuteTimingSynchronized = true,
+            LibraryPanelSynchronized = true, DatasourceSynchronized = true,
+          }
+          for _, c in ipairs(conditions) do
+            if synced[c.type] and c.status == "False" then
+              return {status = "Degraded", message = c.message or c.reason}
+            end
+          end
+          for _, c in ipairs(conditions) do
+            if synced[c.type] and c.status == "True" then
+              return {status = "Healthy", message = c.reason}
+            end
+          end
+          return {status = "Progressing", message = "Waiting for the grafana-operator to sync to Grafana"}

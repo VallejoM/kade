@@ -31,3 +31,4 @@ Rules:
 | [0018](0018-inject-once-investigate-many.md) | Inject each incident once, run every investigation against that window | proposed |
 | [0019](0019-validate-the-evaluator.md) | Validate the scorer with golden verdicts and the judge against hand labels before reporting | proposed |
 | [0020](0020-otel-demo-version.md) | OpenTelemetry Demo 3.2.0 for the shop tenant; AI faults from the agent's flags | accepted |
+| [0021](0021-grafana-content-as-code.md) | Deliver dashboards and alert rules to Grafana Cloud with the grafana-operator | proposed |

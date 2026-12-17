@@ -1,0 +1,12 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: gateway
+spec:
+  instanceSelector:
+    matchLabels:
+      kade/grafana: cloud
+  folderRef: kade
+  configMapRef:
+    name: dashboard-gateway
+    key: gateway.json

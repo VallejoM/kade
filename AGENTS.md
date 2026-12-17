@@ -23,7 +23,8 @@ Folders marked *planned* hold only a README until their milestone.
 | `platform/charts/tenant/` | Chart that renders a tenant file into platform resources, one Argo CD Application per tenant |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
 | `workloads/` | *Planned, M2 to M5:* shop values, `triage-agent`, `knowledge-mcp`, load profiles |
-| `dashboards/`, `knowledge/` | *Planned:* Grafana dashboards as code; runbooks and postmortems |
+| `dashboards/` | Grafana dashboards as JSON, delivered to Grafana Cloud by the grafana-operator with the alert rules in `platform/gitops/components/grafana/` |
+| `knowledge/` | *Planned:* runbooks and postmortems |
 
 ## Commands
 
@@ -37,8 +38,9 @@ just up         # create the kind cluster, install Argo CD, sync and wait until 
                 # KADE_CLUSTER=<name> runs a second cluster next to the default one
 just down       # delete it
 just tenant-keys      # create or rotate tenant gateway keys from .env (part of just up)
-just grafana-cloud-secret   # create the Secret Alloy exports with, from GRAFANA_CLOUD_* in .env (part of just up)
+just grafana-cloud-secret   # create the Secrets for Grafana Cloud from .env: Alloy's export credentials and the grafana-operator token (part of just up)
 just render-tenants   # render the tenant chart for every tenant and validate it with kubeconform
+just render-grafana   # render the dashboards, alert rules and their Application and validate them with kubeconform
 just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming and 429
 ```
 
@@ -85,6 +87,8 @@ Traps that have already cost time. Add one here when you hit a new one.
 - **A route straight to an InferencePool is plain HTTP.** The gateway reads no token usage, so token rate limits never fire and no `gen_ai.*` telemetry is emitted. Route LLM calls through an `AgentgatewayBackend` with `ai.provider.custom.backendRef` to the pool.
 - **Patching a resource by hand gets reverted.** To test a change live, turning off auto-sync on its Application is not enough: the ApplicationSet restores it, and the `argocd` and root Applications restore the ApplicationSet controller. In this order: turn off auto-sync on `root-local` and `argocd`, scale `argocd-applicationset-controller` to 0 and wait until its pod is gone, then turn off auto-sync on the tenant's Application. Reverse it afterwards.
 - **`Synced` does not mean healthy.** If the repo server is down, applications keep their last status.
+- **New metrics are dropped until allowlisted.** Alloy keeps only the metric names in `metricsTuning.includeMetrics` of `platform/gitops/components/observability/values.yaml`. Add a component's metrics there, and check the series count against the budget in [docs/observability.md](docs/observability.md).
+- **Dashboards and alert rules reach Grafana only with a token.** Without `GRAFANA_URL` and `GRAFANA_OPERATOR_TOKEN` in `.env`, `just up` does not create the `grafana` Application, and CI never does. `just render-grafana` is their only check in CI.
 - **A custom resource without a health check is always Healthy.** Argo CD cannot tell that an operator failed on it. Add a check in `argocd-values.yaml`, as for `Alloy`, and break the resource once to see it turn Degraded.
 
 ## Definition of done for a task

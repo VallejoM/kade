@@ -92,7 +92,7 @@ Local mode is the default development loop and must stay green in CI. Cloud mode
 | `kade-mcp` | Grafana, Tempo and Kubernetes MCP servers, `knowledge-mcp` |
 | `kade-knowledge` | PostgreSQL with pgvector (CloudNativePG) |
 | `kade-chaos` | Chaos Mesh, incident labeller |
-| `kade-observability` | Grafana Alloy |
+| `kade-observability` | Grafana Alloy, grafana-operator |
 | `tenant-shop`, `tenant-sre`, `tenant-evals`, `tenant-load` | Tenant workloads |
 | `argocd`, `karpenter`, `gpu-operator`, `keda`, `external-secrets` | Platform add-ons |
 

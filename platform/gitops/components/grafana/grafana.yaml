@@ -1,0 +1,24 @@
+# The operator manages an existing Grafana: it creates no Deployment, only folders, dashboards and alerting resources.
+apiVersion: grafana.integreatly.org/v1beta1
+kind: Grafana
+metadata:
+  name: grafana-cloud
+  labels:
+    kade/grafana: cloud
+spec:
+  external:
+    # Replaced by the `grafana` Application with grafanaUrl from the root values.
+    url: https://grafana.invalid
+    apiKey:
+      name: grafana-operator
+      key: token
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: kade
+spec:
+  instanceSelector:
+    matchLabels:
+      kade/grafana: cloud
+  title: Kade

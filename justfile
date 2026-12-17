@@ -58,6 +58,18 @@ render-tenants:
     done | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
       -schema-location default -schema-location '{{ crd_schemas }}' -
 
+# Render the Grafana resources and the Application that deploys them, validating them against Kubernetes and CRD schemas
+render-grafana:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v kubeconform >/dev/null || { echo "missing: kubeconform {{ kubeconform_version }} (go install github.com/yannh/kubeconform/cmd/kubeconform@{{ kubeconform_version }})"; exit 1; }
+    # CI has no Grafana, so `just up` never deploys these: this is their only check there.
+    { kubectl kustomize platform/gitops/components/grafana
+      echo "---"
+      helm template root platform/gitops/root --set-string grafanaUrl=https://grafana.invalid --show-only templates/apps/grafana.yaml
+    } | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
+      -schema-location default -schema-location '{{ crd_schemas }}' -
+
 # Check the tools that local mode needs
 doctor:
     #!/usr/bin/env bash
@@ -100,8 +112,8 @@ up: doctor
     kubectl config use-context "kind-{{ cluster }}" >/dev/null
     kubectl wait --for=condition=Ready nodes --all --timeout=180s
     kubectl get nodes -L kade/pool
-    just argocd-bootstrap
     just grafana-cloud-secret
+    just argocd-bootstrap
     just argocd-wait
     just tenant-keys
 
@@ -116,8 +128,17 @@ argocd-bootstrap:
       just argocd-reinstall
     fi
     kubectl wait --for=condition=Established crd/applications.argoproj.io --timeout=60s
+    touch .env
+    get() { sed -n "s/^$1=//p" .env | tail -1; }
+    grafana_url=""
+    if [ -n "$(get GRAFANA_URL)" ] && [ -n "$(get GRAFANA_OPERATOR_TOKEN)" ]; then
+      grafana_url=$(get GRAFANA_URL)
+    else
+      echo "GRAFANA_URL or GRAFANA_OPERATOR_TOKEN is missing in .env: dashboards and alert rules are not synced to Grafana."
+    fi
     helm template root platform/gitops/root \
       --set bootstrap=true --set environment={{ environment }} --set-string revision="{{ revision }}" \
+      --set-string grafanaUrl="$grafana_url" \
       --show-only templates/root.yaml | kubectl apply -f -
     echo "Root Application applied at revision {{ revision }}. Watch it with: kubectl get applications -n argocd -w"
     echo "UI: kubectl port-forward -n argocd svc/argocd-server 8080:443"
@@ -148,7 +169,7 @@ argocd-wait timeout="600":
       sleep 10
     done
 
-# Create the Secret Alloy reads to export to Grafana Cloud, from GRAFANA_CLOUD_* in .env
+# Create the Secrets for Grafana Cloud from .env: Alloy's export credentials and, if set, the grafana-operator token
 grafana-cloud-secret:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -168,6 +189,13 @@ grafana-cloud-secret:
       --from-file=password=<(printf '%s' "$token") \
       --dry-run=client -o yaml | kubectl apply -f - >/dev/null
     echo "Secret grafana-cloud in kade-observability is up to date."
+    operator_token=$(get GRAFANA_OPERATOR_TOKEN)
+    if [ -n "$operator_token" ]; then
+      kubectl create secret generic grafana-operator -n kade-observability \
+        --from-file=token=<(printf '%s' "$operator_token") \
+        --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+      echo "Secret grafana-operator in kade-observability is up to date."
+    fi
 
 # Give every deployed tenant a gateway key, kept in .env and generated on first use; remove keys of deleted tenants
 tenant-keys:
