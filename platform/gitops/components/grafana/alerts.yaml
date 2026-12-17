@@ -11,7 +11,7 @@ spec:
   interval: 1m
   rules:
     - uid: kade-tenant-rate-limited
-      title: Tenant over budget
+      title: Tenant rate limited
       condition: B
       data:
         - refId: A
@@ -44,8 +44,8 @@ spec:
       labels:
         severity: warning
       annotations:
-        summary: "Tenant {{ $labels.kade_tenant_id }} hit its token budget"
-        description: "The gateway answered {{ $values.A }} requests from {{ $labels.kade_tenant_id }} with 429 RateLimit in the last 5 minutes."
+        summary: "Tenant {{ $labels.kade_tenant_id }} hit its token rate limit"
+        description: "The gateway answered {{ $values.A }} requests from {{ $labels.kade_tenant_id }} with 429 RateLimit in the last 5 minutes. The limit is limits.tokensPerMinute in its tenant file, enforced per gateway replica."
         # Grafana rejects the rule unless both are set. Panel 4 is "429 in range".
         __dashboardUid__: kade-gateway
         __panelId__: "4"

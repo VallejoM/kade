@@ -95,7 +95,7 @@ Alert rules in place, all Grafana-managed. They fire and show in Grafana Alertin
 
 | Rule | Fires when | For | Why |
 | --- | --- | --- | --- |
-| Tenant over budget | A tenant got a `429` with reason `RateLimit` in the last 5 minutes | 0 s | G1: a tenant over budget gets a 429 and an alert. The 50 and 80% steps need the budget as a metric, which the gateway does not export yet |
+| Tenant rate limited | A tenant got a `429` with reason `RateLimit` in the last 5 minutes | 0 s | Today the only token limit is the per-minute local rate limit (`limits.tokensPerMinute`), so this is throttling, not a spent daily or monthly budget. G1's budget alert, with the 50 and 80% steps, needs a budget the gateway enforces over a longer window and exports as a metric |
 | Argo CD repo server down | `argocd-repo-server` has no available replica | 5 min | Without it Argo CD cannot render manifests, yet applications keep showing their last status, Synced included. Only an outside signal sees it |
 
 ## Pipeline responsibilities (Alloy)

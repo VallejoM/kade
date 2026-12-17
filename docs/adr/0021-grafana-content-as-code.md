@@ -43,7 +43,7 @@ Chosen option: "Option 1", because it is the only one that covers dashboards and
 
 ### Confirmation
 
-`just up` with the token in `.env` creates the Kade folder, the gateway dashboard and the alert rules. `just smoke` produces 429 responses and the budget alert fires. Scaling `argocd-repo-server` to 0 fires the repo server alert after 5 minutes. A dashboard edited in the Grafana UI is back to the Git version after the next resync.
+`just up` with the token in `.env` creates the Kade folder, the gateway dashboard and the alert rules. `just smoke` produces 429 responses and the rate limit alert fires. Scaling `argocd-repo-server` to 0 fires the repo server alert after 5 minutes. A dashboard edited in the Grafana UI is back to the Git version after the next resync.
 
 ### If this turns out to be wrong
 
