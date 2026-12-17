@@ -32,6 +32,7 @@
         "required_status_checks": [
           { "context": "Lint and validate", "integration_id": 15368 },
           { "context": "Validate PR title", "integration_id": 15368 },
+          { "context": "Local mode", "integration_id": 15368 },
           { "context": "DCO", "integration_id": 1861 }
         ]
       }
