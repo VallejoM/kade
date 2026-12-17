@@ -19,10 +19,19 @@ key() {
   sed -n "s/^KADE_TENANT_KEY_$(tr 'a-z-' 'A-Z_' <<<"$1")=//p" .env | tail -1
 }
 
+# Writes the Authorization header for a key to a file and prints its path. Through a file, not
+# curl's command line, so the key is not in the process list.
+auth() {
+  local f
+  f=$(mktemp "$work/auth.XXXXXX")
+  printf 'Authorization: Bearer %s\n' "$1" >"$f"
+  echo "$f"
+}
+
 # Usage: request <tenant> <key or ""> <method> <path> [body]. Prints the status code; the body is in $work/body.
 request() {
   local args=(-s -o "$work/body" -w '%{http_code}' -X "$3" "${base}/$1/v1/$4" -H 'Content-Type: application/json')
-  [ -n "$2" ] && args+=(-H "Authorization: Bearer $2")
+  [ -n "$2" ] && args+=(-H @"$(auth "$2")")
   [ -n "${5:-}" ] && args+=(-d "$5")
   curl "${args[@]}"
 }
@@ -53,8 +62,38 @@ check 401 "$(request shop "" POST chat/completions "$(chat kade-default 8 false 
 check 401 "$(request shop "$sre" POST chat/completions "$(chat kade-default 8 false hello)")" "shop: sre's key"
 check 403 "$(request shop "$shop" POST chat/completions "$(chat kade-judge 8 false hello)")" "shop: model not allowed"
 check 404 "$(request shop "$shop" PUT chat/completions "$(chat kade-default 8 false hello)")" "shop: wrong method"
+shop_auth=$(auth "$shop")
 check 404 "$(curl -s -o "$work/body" -w '%{http_code}' -X POST "http://127.0.0.1:${port}/v1/chat/completions" \
-  -H "Authorization: Bearer $shop" -d "$(chat kade-default 8 false hello)")" "no tenant prefix"
+  -H @"$shop_auth" -d "$(chat kade-default 8 false hello)")" "no tenant prefix"
+
+# Every request is traced and attributed: the gateway continues the client's trace, records a span even
+# when the client's traceparent asks it not to, and tags the access log and the metrics with the tenant.
+traced() {
+  local flags=$1 what=$2 id line=""
+  id=$(openssl rand -hex 16)
+  curl -s -o "$work/body" -X POST "${base}/shop/v1/chat/completions" -H "Authorization: Bearer $shop" \
+    -H 'Content-Type: application/json' -H "traceparent: 00-${id}-$(openssl rand -hex 8)-${flags}" \
+    -d "$(chat kade-default 8 false hello)"
+  for _ in $(seq 15); do
+    line=$(kubectl logs -n kade-gateway -l gateway.networking.k8s.io/gateway-name=kade --since=10m --tail=-1 | grep "$id" | head -1 || true)
+    [ -n "$line" ] && break
+    sleep 1
+  done
+  echo "$line" >"$work/body"
+  if [ -z "$line" ]; then
+    check found missing "shop: ${what}: access log line with the client's trace ID"
+    return
+  fi
+  # The access log has a span ID only when the gateway recorded a span.
+  check yes "$(grep -Eq 'span\.id[=:" ]+[0-9a-f]{16}' <<<"$line" && echo yes || echo no)" "shop: ${what}: gateway span in the client's trace"
+  check yes "$(grep -Eq 'kade\.tenant\.id[=:" ]+shop' <<<"$line" && echo yes || echo no)" "shop: ${what}: tenant in the access log"
+}
+traced 01 "sampled traceparent"
+traced 00 "traceparent asking not to sample"
+
+pod=$(kubectl get pods -n kade-gateway -l gateway.networking.k8s.io/gateway-name=kade -o jsonpath='{.items[0].metadata.name}')
+kubectl get --raw "/api/v1/namespaces/kade-gateway/pods/${pod}:15020/proxy/metrics" >"$work/body"
+check yes "$(grep -q 'kade_tenant_id="shop"' "$work/body" && echo yes || echo no)" "gateway metrics labelled with the tenant"
 
 # The client does not ask for usage. The simulator sends it only when asked, so a usage chunk
 # proves the gateway added stream_options.include_usage, which the token limit depends on.
@@ -77,8 +116,9 @@ per=$(sed -n 's/.*"total_tokens":\([0-9]*\).*/\1/p' "$work/body")
 max=$((3 * limit / per + 8))
 sent=0 got=""
 while [ "$sent" -lt "$max" ]; do
+  # A curl error makes xargs exit 123; its 000 code is reported below instead.
   seq 8 | xargs -P 8 -I{} curl -s -o /dev/null -w '%{http_code}\n' "${base}/shop/v1/chat/completions" \
-    -H "Authorization: Bearer $shop" -H 'Content-Type: application/json' -d "$body" >"$work/codes"
+    -H @"$shop_auth" -H 'Content-Type: application/json' -d "$body" >"$work/codes" || true
   sent=$((sent + 8))
   if grep -q 429 "$work/codes"; then got=429; break; fi
   if grep -vq 200 "$work/codes"; then got=$(grep -v 200 "$work/codes" | head -1); break; fi

@@ -11,7 +11,7 @@ cluster := env("KADE_CLUSTER", "kade")
 helm_version := trim(read("platform/local/helm-version"))
 kubeconform_version := trim(read("platform/local/kubeconform-version"))
 # Kubernetes version of kind_node_image, for schema validation.
-kubernetes_version := "1.37.0"
+kubernetes_version := replace_regex(kind_node_image, '^kindest/node:v([0-9.]+)@.*$', '$1')
 # JSON schemas for CRDs (Gateway API, agentgateway, Argo CD), pinned to a commit of datreeio/CRDs-catalog.
 crd_schemas := "https://raw.githubusercontent.com/datreeio/CRDs-catalog/c8d113b36f975e6aa942b34a80a2074d242dea08/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json"
 
@@ -221,12 +221,14 @@ tenant-keys:
     done
     for s in $(kubectl get secrets -n kade-gateway -l kade/tenant -o jsonpath='{.items[*].metadata.name}'); do
       t="${s#tenant-}"; t="${t%-key}"
-      if ! kubectl get namespace "tenant-${t}" >/dev/null 2>&1; then
+      # An assignment, so that set -e stops on an API error instead of deleting a live tenant's key.
+      ns=$(kubectl get namespace "tenant-${t}" --ignore-not-found -o name)
+      if [ -z "$ns" ]; then
         kubectl delete secret "$s" -n kade-gateway
       fi
     done
 
-# Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming and the token limit
+# Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming, the token limit and tenant attribution
 smoke:
     tests/smoke/gateway.sh
 

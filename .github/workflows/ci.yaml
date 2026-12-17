@@ -24,3 +24,22 @@ jobs:
         with:
           python-version: "3.13"
       - uses: pre-commit/action@2c7b3805fd2a0fd8c1884dcaebf91fc102a13ecd # v3.0.1
+      # The render checks live here, not in Local mode, because only this job is a required check.
+      - uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.59.0"
+      - name: Read the Helm version
+        id: helm
+        run: echo "version=$(cat platform/local/helm-version)" >> "$GITHUB_OUTPUT"
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: ${{ steps.helm.outputs.version }}
+          checksum-policy: required
+      - name: Install kubeconform
+        run: |
+          go install "github.com/yannh/kubeconform/cmd/kubeconform@$(cat platform/local/kubeconform-version)"
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - name: Render and validate the tenant chart for every tenant
+        run: just render-tenants
+      - name: Render and validate the Grafana resources
+        run: just render-grafana
