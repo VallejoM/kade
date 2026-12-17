@@ -2,29 +2,12 @@ name: Local mode
 
 # Runs the same `just up`, `just smoke` and `just down` a contributor runs on a laptop, with
 # Argo CD deploying the commit under test.
-
+# Always triggered, so that "Local mode" can be a required check: the `changes` job decides whether the
+# cluster is needed, and the `Local mode` job reports one result either way.
 on:
   pull_request:
-    paths:
-      - justfile
-      - platform/local/**
-      - platform/gitops/**
-      - platform/charts/**
-      - tenants/**
-      - tests/smoke/**
-      - dashboards/**
-      - .github/workflows/local-mode.yaml
   push:
     branches: [main]
-    paths:
-      - justfile
-      - platform/local/**
-      - platform/gitops/**
-      - platform/charts/**
-      - tenants/**
-      - tests/smoke/**
-      - dashboards/**
-      - .github/workflows/local-mode.yaml
   workflow_dispatch:
 
 permissions:
@@ -35,8 +18,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  changes:
+    name: Decide whether the cluster is needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      cluster: ${{ steps.files.outputs.cluster }}
+    steps:
+      - name: List changed files and match them against what the cluster uses
+        id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          case "$EVENT" in
+            pull_request) files=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files" --jq '.[].filename') ;;
+            push) files=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" --jq '.files[].filename') ;;
+            *) files=justfile ;;
+          esac
+          pattern='^(justfile$|platform/(local|gitops|charts)/|tenants/|tests/smoke/|dashboards/|\.github/workflows/local-mode\.yaml$)'
+          if grep -Eq "$pattern" <<<"$files"; then cluster=true; else cluster=false; fi
+          echo "cluster=${cluster}" >> "$GITHUB_OUTPUT"
+          echo "Cluster needed: ${cluster}" >> "$GITHUB_STEP_SUMMARY"
+
   up:
     name: just up on kind
+    needs: changes
+    if: needs.changes.outputs.cluster == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -86,3 +100,19 @@ jobs:
       - name: Delete the cluster
         if: always()
         run: just down
+
+  result:
+    # The required check. Passes when the cluster was not needed, fails when it was and did not pass.
+    name: Local mode
+    needs: [changes, up]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Report
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          UP: ${{ needs.up.result }}
+        run: |
+          echo "changes: ${CHANGES}, up: ${UP}"
+          [ "$CHANGES" = success ] && { [ "$UP" = success ] || [ "$UP" = skipped ]; }

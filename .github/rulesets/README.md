@@ -4,7 +4,7 @@ The rulesets applied to this repository, kept as code. GitHub does not read thes
 
 | File | Applies to | Enforces |
 | --- | --- | --- |
-| `main.json` | `main` | Pull request with squash merge only, linear history, no force push or deletion, required checks: `Lint and validate`, `Validate PR title` and `DCO` |
+| `main.json` | `main` | Pull request with squash merge only, linear history, no force push or deletion, required checks: `Lint and validate`, `Validate PR title`, `Local mode` and `DCO` |
 | `branch-names.json` | Every other branch | New branches must start with a Conventional Commits type (`feat/`, `fix/`, `docs/`, ...); release-please and Renovate branches are allowed |
 
 The `DCO` check comes from the [DCO app](https://github.com/apps/dco), which must be installed on the repository.
