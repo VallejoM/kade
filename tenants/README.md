@@ -54,6 +54,10 @@ Each tenant has its own route and key ([tenant chart](../platform/charts/tenant/
 - `budget.externalTokensPerHour` caps input plus output tokens per hour to external providers (`kade-eu`, `kade-judge`), failover included. `0` blocks external models. It is rendered with external routing (#10). The gateway counts tokens, not money, so cost in EUR is reported on the dashboard ([ADR-0014](../docs/adr/0014-tenant-budgets-in-tokens.md)). The monthly money cap is the spending limit set at each provider, not a tenant field ([ADR-0022](../docs/adr/0022-budget-windows.md)).
 - `models.default` must be one of `models.allowed`.
 
+## Placeholder workloads
+
+Until their real workloads arrive (GuideLLM for `load` in M3, `triage-agent` for `sre` in M4), `load` and `sre` each run a `placeholder` Deployment ([`platform/gitops/components/tenant-placeholders`](../platform/gitops/components/tenant-placeholders)). It sends one small chat completion to the gateway every 30 seconds with the tenant's own key, read from the `gateway-key` Secret, and logs the status code. `just smoke` checks that both get 200.
+
 ## Model aliases
 
 Tenants never name a concrete model. The gateway exposes logical names, so the model behind them can change without touching tenants ([ADR-0005](../docs/adr/0005-default-model.md)).

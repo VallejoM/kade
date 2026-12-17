@@ -1,0 +1,7 @@
+# Stand-ins for the real load (GuideLLM, M3) and sre (triage-agent, M4) workloads: one small request to the
+# gateway every 30 seconds with the tenant's own key.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - load
+  - sre
