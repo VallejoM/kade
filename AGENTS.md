@@ -41,7 +41,7 @@ just tenant-keys      # create or rotate tenant gateway keys from .env (part of 
 just grafana-cloud-secret   # create the Secrets for Grafana Cloud from .env: Alloy's export credentials and the grafana-operator token (part of just up)
 just render-tenants   # render the tenant chart for every tenant and validate it with kubeconform
 just render-grafana   # render the dashboards, alert rules and their Application and validate them with kubeconform
-just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming and 429
+just smoke            # after just up: call the gateway as each tenant and check 200, 401, 403, 404, streaming, 429 and tenant attribution in traces, logs and metrics
 ```
 
 `just cloud-up`, `just chaos` and `just eval` are placeholders until their milestones.

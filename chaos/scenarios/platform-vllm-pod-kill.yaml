@@ -24,7 +24,7 @@ spec:
           match:
             attributes:
               gen_ai.request.model: kade-default
-              gen_ai.provider.name: mistral_ai
+              gen_ai.provider.name: mistral
           description: The gateway fails over to the EU provider
     severity: high
   inject:

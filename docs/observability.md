@@ -13,19 +13,19 @@ Kade is observed with OpenTelemetry from the agent to the GPU. The same telemetr
 
 The GenAI, provider-specific and MCP conventions moved out of the core repository into [open-telemetry/semantic-conventions-genai](https://github.com/open-telemetry/semantic-conventions-genai) with core release v1.42.0, and they are still in Development status. Consequences for Kade:
 
-- Pin the conventions to a commit of that repository and record it in [components.md](components.md).
+- Kade targets [v0.1.0](https://github.com/open-telemetry/semantic-conventions-genai/blob/v0.1.0/CHANGELOG.md) of that repository, pinned in [components.md](components.md). Names that Kade writes itself, such as `gen_ai.provider.name` values in incident labels, follow it.
 - Where instrumentation supports it, set `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`.
 - Maintain a compatibility table: which convention generation each component emits. Gaps found here become upstream issues.
 
-| Component | Emits | Notes |
-| --- | --- | --- |
-| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider) | `kade.tenant.id` on spans and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing.attributes` and `frontend.metrics` in the gateway's `tracing` policy) |
-| vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Enable with the OTLP traces endpoint flag |
-| OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Keep the normalisation when routing through Alloy |
-| Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | OTLP over gRPC only |
-| `triage-agent` (Pydantic AI) | `invoke_agent`, `chat`, `execute_tool` spans | Plain OTLP exporter, no vendor SDK |
-| `knowledge-mcp` | MCP server spans, embeddings spans, database spans | Manual where needed |
-| Eval harness | `gen_ai.evaluation.result` events and `kade.eval.*` metrics | Links each score to the investigation trace |
+| Component | Emits | Generation | Notes |
+| --- | --- | --- | --- |
+| agentgateway | Spans and metrics with `gen_ai.*` attributes (operation, request and response model, token usage, provider); access log on standard output | v1.8.1: core v1.40.0, before v0.1.0. Token usage is the `gen_ai.client.token.usage` histogram with `gen_ai.token.type`, which v0.1.0 replaced with `gen_ai.client.inference.operation.input_tokens` and `.output_tokens`; time to first token is `gen_ai.server.time_to_first_token`. Provider values match v0.1.0 (`mistral`) | `kade.tenant.id` on spans and in the access log and `kade_tenant_id` on metrics, from the API key's metadata (`frontend.tracing`, `frontend.accessLog` and `frontend.metrics` in the gateway's `tracing` policy). Every request is traced, including those whose `traceparent` asks not to be. An upgrade can rename these metrics: check the dashboard, the alert rules and the Alloy allowlist |
+| vLLM | Server spans over OTLP; Prometheus metrics (`vllm:*`) | Not deployed yet | Enable with the OTLP traces endpoint flag |
+| OpenTelemetry Demo agent and MCP | LangChain, OpenAI and MCP instrumentation; the demo normalises to official `gen_ai.*` | Not deployed yet | Keep the normalisation when routing through Alloy |
+| Grafana MCP server | `tools/call <tool>` spans with `gen_ai.tool.name`, `mcp.method.name`, `mcp.session.id`; Prometheus metrics | Not deployed yet | OTLP over gRPC only |
+| `triage-agent` (Pydantic AI) | `invoke_agent`, `chat`, `execute_tool` spans | Not built yet | Plain OTLP exporter, no vendor SDK |
+| `knowledge-mcp` | MCP server spans, embeddings spans, database spans | Not built yet | Manual where needed |
+| Eval harness | `gen_ai.evaluation.result` events and `kade.eval.*` metrics | Not built yet | Links each score to the investigation trace |
 
 ## Trace model
 
@@ -56,6 +56,8 @@ Context propagation: W3C Trace Context and Baggage over HTTP; the MCP `_meta` fi
 | `kade.eval.run_id` | Eval telemetry | Groups scores from one eval run |
 
 Tenant attribution: in M2, Alloy's Kubernetes attributes processor will map the namespace `tenant-<name>` to `kade.tenant.id` and overwrite any value a workload sets itself; today Alloy passes through what it receives. Gateway telemetry gets the tenant from the key: each key carries `{"tenant": "<name>"}` as metadata, and the gateway policy adds it to every span and metric with the CEL expression `apiKey.tenant`. Requests rejected before authentication (401) have no tenant: spans omit the attribute and metrics label it `unknown`.
+
+Audit trail: the gateway's spans are the record of every model call (who, which model, how many tokens, what answer status), as `vision.md` and `security.md` promise. The gateway traces every request it receives, whatever the client's `traceparent` says, and Alloy must never sample gateway spans away. The access log on standard output carries the same tenant and trace ID for debugging with `kubectl logs`; it is not exported. CI checks both ([`tests/smoke/gateway.sh`](../tests/smoke/gateway.sh)).
 
 ## Metrics
 
@@ -103,7 +105,7 @@ Alert rules in place, all Grafana-managed. They fire and show in Grafana Alertin
 - Receive OTLP from all workloads; scrape Prometheus endpoints of vLLM, DCGM, agentgateway, KEDA, Karpenter and kube-state-metrics.
 - Add Kubernetes attributes and map namespaces to tenants.
 - Drop metrics not on the allowlist (cardinality budget below).
-- Tail sampling: keep all investigation traces, all error traces and slow traces; sample the rest.
+- Tail sampling: keep all investigation traces, all error traces, slow traces and every gateway span; sample the rest.
 - Remove prompt and completion content for tenants with content capture off.
 - Export to Grafana Cloud. A second exporter can be added for portability tests.
 

@@ -29,6 +29,7 @@ Chosen option: **OpenTelemetry GenAI semantic conventions, Grafana Alloy (k8s-mo
 - The GenAI conventions are the neutral standard; they moved to [their own repository](https://github.com/open-telemetry/semantic-conventions-genai) in June 2026 and remain in Development, so Kade pins a commit and documents each component's emitted generation.
 - Alloy is an OpenTelemetry Collector distribution the maintainer runs in production; the k8s-monitoring chart covers cluster telemetry with little configuration.
 - Grafana Cloud's free tier covers traces, metrics and logs, and includes Agent Observability.
+- Amendment (M1 gap review, 17 December 2026): the audit trail of AI usage is the gateway's spans, not a separate log. The gateway traces every request, including those whose `traceparent` has the sampled flag off, and gateway spans are exempt from any sampling in Alloy. Pod logs stay off; the access log carries the tenant for `kubectl logs` ([observability](../observability.md#trace-model)).
 
 ### Consequences
 
