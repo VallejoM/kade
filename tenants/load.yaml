@@ -11,8 +11,8 @@ spec:
     default: kade-default
   limits:
     tokensPerMinute: 500000
-    tokensPerDay: 20000000
+    tokensPerHour: 10000000
   budget:
-    externalTokensPerMonth: 0
+    externalTokensPerHour: 0
   telemetry:
     captureContent: false

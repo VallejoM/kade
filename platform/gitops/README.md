@@ -13,7 +13,7 @@ gitops/
   bootstrap/
     argocd-values.yaml   Helm values for Argo CD, used by `just up` and by the argocd Application
   root/                  Helm chart for the app-of-apps (ADR-0012)
-    values.yaml          environment, revision, bootstrap
+    values.yaml          environment, revision, grafanaUrl, bootstrap
     templates/root.yaml  the root Application; rendered only by `just argocd-bootstrap`
     templates/apps/      one Application per component
       argocd.yaml          Argo CD manages itself
@@ -23,6 +23,9 @@ gitops/
       gateway.yaml           the Gateway that tenants and models attach to, from components/gateway/
       inference-sim.yaml     two simulated model servers, the kade-default AI backend and the ReferenceGrant for tenant routes, from components/inference-sim/
       inference-router.yaml  InferencePool and llm-d endpoint picker for kade-default, values in components/inference-router/
+      observability.yaml     Alloy through the k8s-monitoring chart, exporting to Grafana Cloud, values in components/observability/
+      grafana-operator.yaml  grafana-operator, values in components/grafana-operator/
+      grafana.yaml           dashboards and alert rules for Grafana Cloud, from components/grafana/; only with grafanaUrl set
       tenants.yaml           ApplicationSet: one tenant chart (platform/charts/tenant) per file in tenants/
   components/            Helm values and plain manifests that the Applications above read
   environments/          (planned) per-environment values: local/ for kind, cloud/ for EKS
@@ -69,7 +72,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | `failureMode: FailOpen` | `components/inference-router/values.yaml` | If the picker is down, the gateway still sends requests to a ready pod. Routing gets worse, the service stays up. The `platform-epp-down` scenario measures it. |
 | Chart's default scheduler profile | `components/inference-router/values.yaml` | Queue (weight 2), KV-cache utilisation (2) and prefix-cache (3) scorers. Upstream recommends `optimized-baseline` (prefix affinity and token load), whose affinity threshold is calibrated for an H100; revisit with vLLM in M3. Trap: a burst of short, similar prompts all goes to one pod. The burst arrives before the scraped queue metrics change, so only the prefix-cache score differs and it favours the pod that took the first request. Test the spread with distinct, long prompts in waves. |
 | Endpoint picker log level `v: 4` | `components/inference-router/values.yaml` | Level 3 logs the chosen endpoint per request (`Request handled`); level 4 adds every candidate's score. Too verbose for production, right for learning. |
-| Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy (#14) scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
+| Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
 | Simulator: `--max-num-seqs 4`, 200 ms to first token, 20 ms per token | `components/inference-sim/deployment.yaml` | A few parallel requests fill a replica, so `vllm:num_requests_waiting` rises and the picker has a difference to score. With zero latency every replica looks idle. |
 | No Service for the simulators | `components/inference-sim/` | The InferencePool selects the pods by label; the gateway does not use a Service. |
 | `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
@@ -84,6 +87,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Destination `grafanaCloud`: OTLP over HTTP, traces and metrics, no logs | `components/observability/values.yaml` | One endpoint for every signal. URL, instance ID and token come from the `grafana-cloud` Secret that `just grafana-cloud-secret` creates from `.env`; only the Secret's name is in Git. Logs stay off to keep within the free tier. |
 | Alloy image by `tag` and `digest` in two fields | `components/observability/values.yaml` | The Alloy chart copies `image.tag` into a label, where `@sha256:` is not allowed. The other images take `tag: "vX@sha256:…"`. A second pattern in `renovate.json` updates the split form. |
 | Health check for `collectors.grafana.com/Alloy` | `argocd-values.yaml` | Without it Argo CD shows the `Alloy` resource Healthy even when the operator fails to install it. The check reads the operator's `ReleaseFailed` and `Deployed` conditions. |
+| Health checks for `AgentgatewayPolicy` and `AgentgatewayBackend` | `argocd-values.yaml` | Without them a policy or backend that the controller rejects shows Healthy and `just argocd-wait` passes. A policy is Degraded on any `False` condition except `Pending` (for example `Accepted` `Invalid` or `Attached` `Overridden`), Progressing while `Pending`, and Healthy otherwise. `PartiallyValid` stays Healthy, with the reason in the message: a tenant policy is `PartiallyValid` until `just tenant-keys` creates its key. A backend follows its `Accepted` condition. Checked with `argocd admin settings resource-overrides health` against statuses copied from the agentgateway v1.8.1 controller, not yet by breaking a resource in kind. |
 | Images pinned by multi-arch index digest | `argocd-values.yaml` | The chart renders `repository:tag`, so `tag: "vX@sha256:…"` works. The index digest works on arm64 laptops and amd64 runners. |
 
 ## Working with it

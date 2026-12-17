@@ -11,9 +11,9 @@ spec:
     default: kade-judge
   limits:
     tokensPerMinute: 120000
-    tokensPerDay: 5000000
+    tokensPerHour: 2500000
   budget:
-    externalTokensPerMonth: 2000000
+    externalTokensPerHour: 200000
     alertAtPercent: [50, 80, 100]
   telemetry:
     captureContent: true

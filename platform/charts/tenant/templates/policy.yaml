@@ -24,5 +24,7 @@ spec:
           - {{ printf "request.method != \"POST\" || json(request.body).model in %s" (toJson .Values.spec.models.allowed) | quote }}
     rateLimit:
       local:
-        - tokens: {{ .Values.spec.limits.tokensPerMinute }}
+        - tokens: {{ .Values.spec.limits.tokensPerMinute | int64 }}
           unit: Minutes
+        - tokens: {{ .Values.spec.limits.tokensPerHour | int64 }}
+          unit: Hours
