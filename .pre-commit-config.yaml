@@ -53,6 +53,11 @@ repos:
         files: ^(tests/schemas/|tenants/schema/|evals/schema/|chaos/schema/)
         pass_filenames: false
         additional_dependencies: [check-jsonschema==0.40.0]
+      - id: root-templates-use-values
+        name: Check that root templates use repoURL and revision values
+        language: pygrep
+        entry: '\bmain\b|github\.com/VallejoM/kade'
+        files: ^platform/gitops/root/templates/
       - id: tenant-chart-schema-in-sync
         name: Check that the tenant chart's values schema matches the tenant schema
         language: python

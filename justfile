@@ -58,16 +58,24 @@ render-tenants:
     done | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
       -schema-location default -schema-location '{{ crd_schemas }}' -
 
-# Render the Grafana resources and the Application that deploys them, validating them against Kubernetes and CRD schemas
+# Render the root chart with every optional Application, validating them against Kubernetes and CRD schemas
+render-root:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    command -v kubeconform >/dev/null || { echo "missing: kubeconform {{ kubeconform_version }} (go install github.com/yannh/kubeconform/cmd/kubeconform@{{ kubeconform_version }})"; exit 1; }
+    helm lint --strict --quiet platform/gitops/root >&2
+    helm template root platform/gitops/root --set bootstrap=true --set-string grafanaUrl=https://grafana.invalid \
+      | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
+      -schema-location default -schema-location '{{ crd_schemas }}' -
+
+# Render the Grafana resources, validating them against Kubernetes and CRD schemas
 render-grafana:
     #!/usr/bin/env bash
     set -euo pipefail
     command -v kubeconform >/dev/null || { echo "missing: kubeconform {{ kubeconform_version }} (go install github.com/yannh/kubeconform/cmd/kubeconform@{{ kubeconform_version }})"; exit 1; }
     # CI has no Grafana, so `just up` never deploys these: this is their only check there.
-    { kubectl kustomize platform/gitops/components/grafana
-      echo "---"
-      helm template root platform/gitops/root --set-string grafanaUrl=https://grafana.invalid --show-only templates/apps/grafana.yaml
-    } | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
+    kubectl kustomize platform/gitops/components/grafana \
+      | kubeconform -strict -summary -kubernetes-version "{{ kubernetes_version }}" \
       -schema-location default -schema-location '{{ crd_schemas }}' -
 
 # Check the tools that local mode needs
