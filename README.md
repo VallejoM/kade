@@ -137,7 +137,7 @@ spec:
 
 | Capability | What it means | Status |
 | --- | --- | --- |
-| **One governed gateway** | Every LLM, MCP and inference call goes through [agentgateway](https://agentgateway.dev), with per-tenant keys, model allowlists, token rate limits and failover to an external provider | Keys, allowlists and rate limits run in local mode. Failover: in progress (M1) |
+| **One governed gateway** | Every LLM, MCP and inference call goes through [agentgateway](https://agentgateway.dev), with per-tenant keys, model allowlists, token rate limits and failover to an external provider | Keys, allowlists and rate limits run in local mode. Failover: M3 |
 | **Self-service tenants** | A tenant is one YAML file in [`tenants/`](tenants/README.md). Merging it creates a namespace, network policies, a route and gateway policies through Argo CD | Runs in local mode. Budget alerts and a dashboard per tenant: M6 |
 | **Inference behind the Gateway API** | Model servers sit behind an InferencePool with the llm-d endpoint picker. Locally they are simulators; in the cloud, vLLM on a spot GPU, scaled to zero when idle | Simulators run in local mode. vLLM on GPU: M3 |
 | **OpenTelemetry end to end** | One trace from the chat message or the alert, through the agent and the gateway, to the model server, with the tenant on every span | Gateway spans carry the tenant. Export to Grafana Cloud: in progress (M1) |
@@ -179,7 +179,7 @@ sequenceDiagram
     Note over G: span and metrics with gen_ai.* attributes and the tenant
 ```
 
-In local mode the model servers are simulators. Failover to an external provider (M1) and vLLM on a GPU (M3) slot in behind the same route.
+In local mode the model servers are simulators. Failover to an external provider and vLLM on a GPU (both M3) slot in behind the same route.
 
 ### How the agent is graded
 
@@ -202,9 +202,9 @@ Root cause and evidence are checked with exact rules; an LLM judge only scores t
 
 | Milestone | Scope | State |
 | --- | --- | --- |
-| **M1** Local platform | Gateway in front of simulated model servers, with tenants, budgets and telemetry, on a laptop and in CI | In progress |
+| **M1** Local platform | Gateway in front of simulated model servers, with tenants, budgets and telemetry, on a laptop and in CI | Done (v0.3.0) |
 | **M2** | The OpenTelemetry Demo and its AI assistant as the first real tenant | Planned |
-| **M3** | Cloud mode on EKS: Karpenter, a spot GPU, vLLM scaled from zero, load tests | Planned |
+| **M3** | Cloud mode on EKS: Karpenter, a spot GPU, vLLM scaled from zero, load tests, model routing and failover to the EU provider | Planned |
 | **M4** | `triage-agent`, read-only MCP servers, the first chaos scenarios and the scorer | Planned |
 | **M5** | Runbook retrieval, at least ten scenarios, the eval report and the CI gate | Planned |
 | **M6** | Tenant chart v1 with budget alerts and a dashboard per tenant, and the v1.0 release | Planned |
