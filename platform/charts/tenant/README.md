@@ -21,7 +21,7 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 
 | Resource | From tenant field | Milestone |
 | --- | --- | --- |
-| Namespace `tenant-<name>`, label `kade/tenant`, Pod Security `restricted` | `metadata.name` | M1 |
+| Namespace `tenant-<name>`, label `kade.vallejom.github.io/tenant`, Pod Security `restricted` | `metadata.name` | M1 |
 | NetworkPolicies: deny all; then traffic between pods of the tenant, egress to DNS, the gateway proxy and OTLP in `kade-observability` (4317, 4318), and ingress from `kade-observability` for scrapes. No egress to the internet, to the model servers or to other tenants | always | M1 |
 | HTTPRoute with two rules: `POST /tenants/<name>/v1/chat/completions` to the `kade-default` AI backend, `GET /tenants/<name>/v1/models` to the InferencePool. Anything else is 404 | `metadata.name` | M1 |
 | API key authentication against the tenant's key | `metadata.name` | M1 |
@@ -47,7 +47,7 @@ The chart carries `values.schema.json`, a generated copy of [`tenants/schema/ten
 
 ## Keys
 
-Keys never come from Git. `just tenant-keys` (run by `just up`) does this for every namespace labelled `kade/tenant`:
+Keys never come from Git. `just tenant-keys` (run by `just up`) does this for every namespace labelled `kade.vallejom.github.io/tenant`:
 
 1. Reads `KADE_TENANT_KEY_<NAME>` from `.env`, or generates a random key and appends it.
 2. Writes the key to `kade-gateway/tenant-<name>-key` as `{"key": ..., "metadata": {"tenant": "<name>"}}`, the format agentgateway reads. The metadata is available to policies as `apiKey.tenant`.

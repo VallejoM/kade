@@ -93,7 +93,7 @@ up: doctor
     fi
     kubectl config use-context "kind-{{ cluster }}" >/dev/null
     kubectl wait --for=condition=Ready nodes --all --timeout=180s
-    kubectl get nodes -L kade/pool
+    kubectl get nodes -L kade.vallejom.github.io/pool
     just grafana-cloud-secret
     just argocd-bootstrap
     just argocd-wait

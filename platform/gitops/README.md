@@ -75,7 +75,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | Metrics without auth, `prometheus.io/*` annotations | `components/inference-router/values.yaml` | Alloy scrapes by annotation without a token. With auth on, the chart also creates a ClusterRole for TokenReview. |
 | Simulator: `--max-num-seqs 4`, 200 ms to first token, 20 ms per token | `components/inference-sim/deployment.yaml` | A few parallel requests fill a replica, so `vllm:num_requests_waiting` rises and the picker has a difference to score. With zero latency every replica looks idle. |
 | No Service for the simulators | `components/inference-sim/` | The InferencePool selects the pods by label; the gateway does not use a Service. |
-| `global.nodeSelector: kade/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
+| `global.nodeSelector: kade.vallejom.github.io/pool=platform` | `argocd-values.yaml` | Argo CD is a platform component; see [platform/local](../local/README.md). |
 | Dex and notifications off | `argocd-values.yaml` | No SSO in v1; alerts come from Grafana, not Argo CD. |
 | ApplicationSet controller on | `argocd-values.yaml` | Tenants are rendered by an ApplicationSet, one per file in `tenants/`. |
 | Git files generator with Go templates, tenant file as a values file | `apps/tenants.yaml` | The generator reads `metadata.name` from each file; the chart gets the whole file through the `$values` source. `missingkey=error` fails the ApplicationSet on a file without `metadata.name` instead of creating `tenant-`. |

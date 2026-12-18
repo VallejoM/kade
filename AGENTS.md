@@ -93,6 +93,7 @@ Traps that have already cost time. Add one here when you hit a new one.
 - **New metrics are dropped until allowlisted.** Alloy keeps only the metric names in `metricsTuning.includeMetrics` of `platform/gitops/components/observability/values.yaml`. Add a component's metrics there, and check the series count against the budget in [docs/observability.md](docs/observability.md).
 - **Dashboards and alert rules reach Grafana only with a token.** Without `GRAFANA_URL` and `GRAFANA_OPERATOR_TOKEN` in `.env`, `just up` does not create the `grafana` Application, and CI never does. `just render-root` and `just render-grafana` are their only checks in CI.
 - **A custom resource without a health check is always Healthy.** Argo CD cannot tell that an operator failed on it. Add a check in `argocd-values.yaml`, as for `Alloy`, and break the resource once to see it turn Degraded.
+- **Kade's own Kubernetes labels use the prefix `kade.vallejom.github.io/`** ([ADR-0023](docs/adr/0023-label-prefix.md)), never `kade/`. A running local cluster needs `just down && just up` after a label change in a selector or in `kind-config.yaml`.
 
 ## Definition of done for a task
 

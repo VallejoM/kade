@@ -46,8 +46,8 @@ Telemetry goes to Grafana Cloud when `.env` has `GRAFANA_CLOUD_OTLP_ENDPOINT`, `
 | Node | Label | Runs |
 | --- | --- | --- |
 | `kade-control-plane` | none | Kubernetes API server, etcd, scheduler |
-| `kade-worker` | `kade/pool=platform` | Gateway, endpoint picker, simulators, Argo CD, Alloy |
-| `kade-worker2` | `kade/pool=tenants` | Tenant workloads |
+| `kade-worker` | `kade.vallejom.github.io/pool=platform` | Gateway, endpoint picker, simulators, Argo CD, Alloy |
+| `kade-worker2` | `kade.vallejom.github.io/pool=tenants` | Tenant workloads |
 
 The labels mirror the node pools in cloud mode, so the same `nodeSelector` works in both. They are labels, not taints: nothing stops a pod from landing on the wrong pool yet. Charts set `nodeSelector` when they are added.
 

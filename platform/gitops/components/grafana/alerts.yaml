@@ -6,7 +6,7 @@ spec:
   name: kade-platform
   instanceSelector:
     matchLabels:
-      kade/grafana: cloud
+      kade.vallejom.github.io/grafana: cloud
   folderRef: kade
   interval: 1m
   rules:

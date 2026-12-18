@@ -2,7 +2,7 @@ router:
   modelServers:
     type: vllm
     matchLabels:
-      kade/model: kade-default
+      kade.vallejom.github.io/model: kade-default
     targetPorts:
       - number: 8000
 
@@ -25,7 +25,7 @@ router:
       limits:
         memory: 512Mi
     nodeSelector:
-      kade/pool: platform
+      kade.vallejom.github.io/pool: platform
     podSecurityContext:
       runAsNonRoot: true
       seccompProfile:

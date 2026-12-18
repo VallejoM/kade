@@ -12,8 +12,8 @@ nodes:
   # Platform components: gateway, endpoint picker, model simulators, Argo CD, Alloy.
   - role: worker
     labels:
-      kade/pool: platform
+      kade.vallejom.github.io/pool: platform
   # Tenant workloads: one namespace per tenant.
   - role: worker
     labels:
-      kade/pool: tenants
+      kade.vallejom.github.io/pool: tenants

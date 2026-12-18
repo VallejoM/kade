@@ -4,7 +4,7 @@ kind: Grafana
 metadata:
   name: grafana-cloud
   labels:
-    kade/grafana: cloud
+    kade.vallejom.github.io/grafana: cloud
 spec:
   external:
     # Replaced by the `grafana` Application with grafanaUrl from the root values.
@@ -20,5 +20,5 @@ metadata:
 spec:
   instanceSelector:
     matchLabels:
-      kade/grafana: cloud
+      kade.vallejom.github.io/grafana: cloud
   title: Kade

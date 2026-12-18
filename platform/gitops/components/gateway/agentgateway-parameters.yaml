@@ -12,4 +12,4 @@ spec:
       template:
         spec:
           nodeSelector:
-            kade/pool: platform
+            kade.vallejom.github.io/pool: platform

@@ -33,3 +33,4 @@ Rules:
 | [0020](0020-otel-demo-version.md) | OpenTelemetry Demo 3.2.0 for the shop tenant; AI faults from the agent's flags | accepted |
 | [0021](0021-grafana-content-as-code.md) | Deliver dashboards and alert rules to Grafana Cloud with the grafana-operator | accepted |
 | [0022](0022-budget-windows.md) | Token limits per minute and per hour at the gateway; monthly spend capped at the provider | accepted |
+| [0023](0023-label-prefix.md) | Prefix Kade's Kubernetes labels with `kade.vallejom.github.io/` | accepted |
