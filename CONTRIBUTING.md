@@ -51,6 +51,7 @@ release-please opens a release pull request from the Conventional Commits on `ma
 The technical rules (pins, secrets, read-only agent path, telemetry, comments, writing style) and the known gotchas are in [AGENTS.md](AGENTS.md). They apply to humans too. In short:
 
 - **Python:** uv for dependencies, Ruff for linting and formatting, ty for type checking, pytest for tests.
+- **Shell:** ShellCheck runs in pre-commit on every `*.sh` file. Keep `justfile` recipes short and put longer logic in a script so that it is checked.
 - **Workflows:** actionlint and zizmor run in pre-commit. Every job gets the least permissions it needs, with a comment saying why.
 
 ## Agent changes
