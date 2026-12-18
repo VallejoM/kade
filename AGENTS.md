@@ -19,6 +19,7 @@ Folders marked *planned* hold only a README until their milestone.
 | `evals/` | Incident label schema and examples |
 | `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
 | `tests/schemas/` | Invalid fixtures that each schema must reject |
+| `scripts/` | Shell scripts behind the longer `just` recipes, checked by ShellCheck |
 | `tests/smoke/` | Requests through the gateway that CI sends after `just up` |
 | `platform/charts/tenant/` | Chart that renders a tenant file into platform resources, one Argo CD Application per tenant |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |

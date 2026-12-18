@@ -42,7 +42,7 @@ jobs:
             push) files=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BEFORE}...${AFTER}" --jq '.files[].filename') ;;
             *) files=justfile ;;
           esac
-          pattern='^(justfile$|platform/(local|gitops|charts)/|tenants/|tests/smoke/|dashboards/|\.github/workflows/local-mode\.yaml$)'
+          pattern='^(justfile$|scripts/|platform/(local|gitops|charts)/|tenants/|tests/smoke/|dashboards/|\.github/workflows/local-mode\.yaml$)'
           if grep -Eq "$pattern" <<<"$files"; then cluster=true; else cluster=false; fi
           echo "cluster=${cluster}" >> "$GITHUB_OUTPUT"
           echo "Cluster needed: ${cluster}" >> "$GITHUB_STEP_SUMMARY"
