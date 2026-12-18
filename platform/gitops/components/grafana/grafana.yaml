@@ -21,4 +21,6 @@ spec:
   instanceSelector:
     matchLabels:
       kade.vallejom.github.io/grafana: cloud
+  # Fixed so that a new cluster finds the folder the previous one left in Grafana (see AGENTS.md).
+  uid: kade
   title: Kade
