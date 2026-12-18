@@ -41,5 +41,7 @@ jobs:
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Render and validate the tenant chart for every tenant
         run: just render-tenants
+      - name: Render and validate every Application of the root chart
+        run: just render-root
       - name: Render and validate the Grafana resources
         run: just render-grafana
