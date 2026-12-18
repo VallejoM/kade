@@ -27,7 +27,7 @@ Where each resource lives, and why ([ADR-0015](../../../docs/adr/0015-tenant-rou
 | API key authentication against the tenant's key | `metadata.name` | M1 |
 | Model allowlist: a POST whose `model` is not listed gets 403 | `spec.models.allowed` | M1 |
 | Token rate limits per minute and per hour, input plus output tokens: 429 when either is exceeded | `spec.limits.tokensPerMinute`, `spec.limits.tokensPerHour` | M1 |
-| Hourly limit on external provider tokens; no external route for `0` | `spec.budget.externalTokensPerHour` | M1, with external routing (#10) |
+| Hourly limit on external provider tokens; no external route for `0` | `spec.budget.externalTokensPerHour` | M3, with external routing (#10) |
 | Default model route | `spec.models.default` | Not rendered in v0; clients send `model` |
 | Gateway key as an external secret | `metadata.name` | M3 (local mode uses `just tenant-keys`) |
 | Request priority in the inference pool | `spec.priority` | M3 |
