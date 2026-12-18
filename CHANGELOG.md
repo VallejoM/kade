@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/VallejoM/kade/compare/v0.3.0...v0.3.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **grafana:** give the Kade folder a fixed uid so a new cluster can sync its dashboards ([#69](https://github.com/VallejoM/kade/issues/69)) ([b37a18a](https://github.com/VallejoM/kade/commit/b37a18ae79dfa6c7cb9a14b19cdc1147fc301258))
+
 ## [0.3.0](https://github.com/VallejoM/kade/compare/v0.2.0...v0.3.0) (2026-12-18)
 
 
