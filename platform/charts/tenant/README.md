@@ -82,7 +82,7 @@ curl -s localhost:8080/tenants/shop/v1/chat/completions \
 - Token counts are known only after the response, so the request that crosses the limit completes and the next one gets 429.
 - A streamed request is charged from its final `usage` chunk. If the client disconnects before that chunk, the request is not charged. Tested in kind: with streams cut after one second, the tenant reached 429 after 192 requests instead of 104, and about half of the cut streams were never charged. agentgateway v1.8.1 can charge input tokens at admission (`tokenize`), but only in its standalone config, not through the Kubernetes API.
 - Admission only checks that the bucket is not empty, and each bucket refills all at once at the end of its interval (a minute or an hour). Requests in flight when it empties are served in full, and a burst across a refill can pass up to about twice that window's limit.
-- `kade-eu` passes the allowlist but has no backend until #10.
+- `kade-eu` passes the allowlist but has no backend until #10: the route sends every chat completion to the `kade-default` backend, whatever the `model`.
 - A tenant added to a running cluster needs `just tenant-keys` after Argo CD creates its namespace. In the cloud, External Secrets (M3) removes that step.
 
 ## Done when
