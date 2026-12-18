@@ -16,7 +16,7 @@ spec:
         releaseName: kade-default
         valueFiles:
           - $values/platform/gitops/components/inference-router/values.yaml
-    - repoURL: https://github.com/VallejoM/kade.git
+    - repoURL: "{{ .Values.repoURL }}"
       targetRevision: "{{ .Values.revision }}"
       ref: values
   destination:
