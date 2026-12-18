@@ -15,7 +15,7 @@ spec:
         releaseName: observability
         valueFiles:
           - $values/platform/gitops/components/observability/values.yaml
-    - repoURL: https://github.com/VallejoM/kade.git
+    - repoURL: "{{ .Values.repoURL }}"
       targetRevision: "{{ .Values.revision }}"
       ref: values
   destination:

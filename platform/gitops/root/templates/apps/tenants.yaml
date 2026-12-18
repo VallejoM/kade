@@ -11,7 +11,7 @@ spec:
   goTemplateOptions: ["missingkey=error"]
   generators:
     - git:
-        repoURL: https://github.com/VallejoM/kade.git
+        repoURL: "{{ .Values.repoURL }}"
         revision: "{{ .Values.revision }}"
         files:
           - path: tenants/*.yaml
@@ -23,14 +23,14 @@ spec:
     spec:
       project: default
       sources:
-        - repoURL: https://github.com/VallejoM/kade.git
+        - repoURL: "{{ .Values.repoURL }}"
           targetRevision: "{{ .Values.revision }}"
           path: platform/charts/tenant
           helm:
             releaseName: 'tenant-{{`{{ .metadata.name }}`}}'
             valueFiles:
               - '$values/tenants/{{`{{ .path.filename }}`}}'
-        - repoURL: https://github.com/VallejoM/kade.git
+        - repoURL: "{{ .Values.repoURL }}"
           targetRevision: "{{ .Values.revision }}"
           ref: values
       destination:

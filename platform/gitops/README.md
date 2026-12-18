@@ -13,7 +13,7 @@ gitops/
   bootstrap/
     argocd-values.yaml   Helm values for Argo CD, used by `just up` and by the argocd Application
   root/                  Helm chart for the app-of-apps (ADR-0012)
-    values.yaml          environment, revision, grafanaUrl, bootstrap
+    values.yaml          environment, repoURL, revision, grafanaUrl, bootstrap
     templates/root.yaml  the root Application; rendered only by `just argocd-bootstrap`
     templates/apps/      one Application per component
       argocd.yaml          Argo CD manages itself
@@ -47,7 +47,7 @@ Helm runs only once because two owners for the same resources fight: a second `h
 | --- | --- | --- |
 | No `resources-finalizer` | `root-local`, `argocd` | Deleting either Application must not delete the platform or Argo CD itself. Component Applications may use the finalizer. |
 | `prune: true`, `selfHeal: true` | `root-local` | Removing a file from `root/templates/apps/` removes its Application; manual edits are reverted. |
-| Root as a Helm chart with `revision` and `environment` values | `root/` | One value sets the Git revision of every child, so CI deploys the pull request and a branch is tested without edits. Children must use `{{ .Values.revision }}`, never `main`. See [ADR-0012](../../docs/adr/0012-parametrised-root.md). |
+| Root as a Helm chart with `repoURL`, `revision` and `environment` values | `root/` | One value sets the Git revision of every child, so CI deploys the pull request and a branch is tested without edits. Children must use `{{ .Values.repoURL }}` and `{{ .Values.revision }}`, never the URL or `main` written out; a fork changes `repoURL` in `root/values.yaml` only. See [ADR-0012](../../docs/adr/0012-parametrised-root.md). |
 | `bootstrap: false` by default | `root/templates/root.yaml` | Argo CD renders the chart without the root, so the root does not manage itself. Only `just argocd-bootstrap` renders it. The file is not valid YAML and the YAML linters skip it. |
 | `prune: false` | `argocd` | A bad render must not delete Argo CD's own resources. Prune by hand after reading the diff. |
 | Multi-source with `ref: values` | `argocd` | The chart comes from the Helm repository and the values from this repository, without copying the chart. |

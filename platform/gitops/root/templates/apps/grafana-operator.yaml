@@ -17,7 +17,7 @@ spec:
         releaseName: grafana-operator
         valueFiles:
           - $values/platform/gitops/components/grafana-operator/values.yaml
-    - repoURL: https://github.com/VallejoM/kade.git
+    - repoURL: "{{ .Values.repoURL }}"
       targetRevision: "{{ .Values.revision }}"
       ref: values
   destination:
