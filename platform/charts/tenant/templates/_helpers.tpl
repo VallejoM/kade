@@ -15,5 +15,5 @@ app.kubernetes.io/name: {{ .Chart.Name }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 app.kubernetes.io/part-of: kade
-kade/tenant: {{ include "tenant.name" . }}
+kade.vallejom.github.io/tenant: {{ include "tenant.name" . }}
 {{- end }}

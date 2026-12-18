@@ -58,7 +58,7 @@ telemetryServices:
       # renovate: datasource=docker depName=registry.k8s.io/kube-state-metrics/kube-state-metrics
       tag: "v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47"
     nodeSelector:
-      kade/pool: platform
+      kade.vallejom.github.io/pool: platform
 
 # One collector does everything in local mode.
 collectors:
@@ -74,14 +74,14 @@ collectors:
       digest: sha256:b209f37fad4426ba7ce4bc9911a5b4db3d369502543558845c7d3699fd48fb74
     controller:
       nodeSelector:
-        kade/pool: platform
+        kade.vallejom.github.io/pool: platform
 
 alloy-operator:
   image:
     # renovate: datasource=docker depName=ghcr.io/grafana/alloy-operator
     tag: "1.17.0@sha256:b4e6e74d3d48edd2387bd5655de0ce264c3ea33d7182fe7fe9a8470be2c90e25"
   nodeSelector:
-    kade/pool: platform
+    kade.vallejom.github.io/pool: platform
   # Off: in Argo CD 3.6 the pre-delete hook did not run, and the finalizer the post-install hook adds blocked deletion.
   waitForAlloyRemoval:
     enabled: false

@@ -4,12 +4,12 @@ metadata:
   name: kade-default
   labels:
     app.kubernetes.io/name: llm-d-inference-sim
-    kade/model: kade-default
+    kade.vallejom.github.io/model: kade-default
 spec:
   replicas: 2
   selector:
     matchLabels:
-      kade/model: kade-default
+      kade.vallejom.github.io/model: kade-default
   template:
     metadata:
       annotations:
@@ -18,10 +18,10 @@ spec:
         prometheus.io/path: /metrics
       labels:
         app.kubernetes.io/name: llm-d-inference-sim
-        kade/model: kade-default
+        kade.vallejom.github.io/model: kade-default
     spec:
       nodeSelector:
-        kade/pool: platform
+        kade.vallejom.github.io/pool: platform
       securityContext:
         runAsNonRoot: true
         seccompProfile:

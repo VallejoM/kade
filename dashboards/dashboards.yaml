@@ -5,7 +5,7 @@ metadata:
 spec:
   instanceSelector:
     matchLabels:
-      kade/grafana: cloud
+      kade.vallejom.github.io/grafana: cloud
   folderRef: kade
   configMapRef:
     name: dashboard-gateway

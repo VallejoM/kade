@@ -142,7 +142,7 @@ check 200 "$(request sre "$sre" POST chat/completions "$(chat kade-default 8 fal
 # model servers except through it. The probe reuses Argo CD's image, already pulled and pinned by digest,
 # for bash and /dev/tcp.
 image=$(kubectl get deployment -n argocd argocd-server -o jsonpath='{.spec.template.spec.containers[0].image}')
-model_server=$(kubectl get pods -n kade-inference -l kade/model=kade-default -o jsonpath='{.items[0].status.podIP}'):8000
+model_server=$(kubectl get pods -n kade-inference -l kade.vallejom.github.io/model=kade-default -o jsonpath='{.items[0].status.podIP}'):8000
 
 # Usage: probe <namespace> <target>... Prints "<target> open" or "<target> closed" for each, into $work/probe.
 probe() {
