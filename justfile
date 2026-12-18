@@ -72,33 +72,7 @@ render-grafana:
 
 # Check the tools that local mode needs
 doctor:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    fail=0
-    for tool in docker kind kubectl helm; do
-      if ! command -v "$tool" >/dev/null; then
-        echo "missing: $tool (see platform/local/README.md)"
-        fail=1
-      fi
-    done
-    [ "$fail" -eq 0 ] || exit 1
-    if ! docker info >/dev/null 2>&1; then
-      echo "Docker is installed but not running. Start Docker Desktop, OrbStack or colima."
-      exit 1
-    fi
-    installed=$(kind version | awk '{print $2}')
-    if [ "$installed" != "{{ kind_version }}" ]; then
-      echo "warning: kind $installed is installed, Kade is tested with {{ kind_version }}"
-    fi
-    helm_installed=$(helm version --template '{{{{ .Version }}')
-    if [ "$helm_installed" != "{{ helm_version }}" ]; then
-      echo "warning: helm $helm_installed is installed, Kade is tested with {{ helm_version }}"
-    fi
-    mem_gib=$(( $(docker info --format '{{{{.MemTotal}}') / 1024 / 1024 / 1024 ))
-    if [ "$mem_gib" -lt 8 ]; then
-      echo "warning: Docker has ${mem_gib} GiB of memory; 8 GiB or more is recommended"
-    fi
-    echo "ok: docker (${mem_gib} GiB), kind $installed, helm $helm_installed, kubectl $(kubectl version --client -o json | sed -n 's/.*"gitVersion": "\(v[^"]*\)".*/\1/p' | head -1)"
+    @KADE_KIND_VERSION="{{ kind_version }}" KADE_HELM_VERSION="{{ helm_version }}" scripts/doctor.sh
 
 # Local mode: create the kind cluster, install Argo CD and wait until the local environment is synced
 up: doctor
@@ -119,114 +93,19 @@ up: doctor
 
 # Install Argo CD once and apply the root Application. Safe to run again.
 argocd-bootstrap:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    # Helm only on first install: afterwards Argo CD owns these resources.
-    if helm status argocd -n argocd >/dev/null 2>&1; then
-      echo "Argo CD is already installed; it now manages itself from Git."
-    else
-      just argocd-reinstall
-    fi
-    kubectl wait --for=condition=Established crd/applications.argoproj.io --timeout=60s
-    touch .env
-    get() { sed -n "s/^$1=//p" .env | tail -1; }
-    grafana_url=""
-    if [ -n "$(get GRAFANA_URL)" ] && [ -n "$(get GRAFANA_OPERATOR_TOKEN)" ]; then
-      grafana_url=$(get GRAFANA_URL)
-    else
-      echo "GRAFANA_URL or GRAFANA_OPERATOR_TOKEN is missing in .env: dashboards and alert rules are not synced to Grafana."
-    fi
-    helm template root platform/gitops/root \
-      --set bootstrap=true --set environment={{ environment }} --set-string revision="{{ revision }}" \
-      --set-string grafanaUrl="$grafana_url" \
-      --show-only templates/root.yaml | kubectl apply -f -
-    echo "Root Application applied at revision {{ revision }}. Watch it with: kubectl get applications -n argocd -w"
-    echo "UI: kubectl port-forward -n argocd svc/argocd-server 8080:443"
-    echo "Admin password: kubectl get secret -n argocd argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d"
+    @KADE_REVISION="{{ revision }}" KADE_ENVIRONMENT="{{ environment }}" scripts/argocd-bootstrap.sh
 
 # Wait until every Application is Synced and Healthy, and the root is at the requested commit
 argocd-wait timeout="600":
-    #!/usr/bin/env bash
-    set -euo pipefail
-    deadline=$(( SECONDS + {{ timeout }} ))
-    want=""
-    if [[ "{{ revision }}" =~ ^[0-9a-f]{40}$ ]]; then want="{{ revision }}"; fi
-    while true; do
-      apps=$(kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.metadata.name} {.status.sync.status} {.status.health.status}{"\n"}{end}')
-      pending=$(awk 'NF && ($2 != "Synced" || $3 != "Healthy")' <<<"$apps")
-      root=$(kubectl get application {{ root }} -n argocd -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
-      if [ -n "$apps" ] && [ -z "$pending" ] && { [ -z "$want" ] || [ "$root" = "$want" ]; }; then
-        echo "$apps"
-        echo "{{ root }} is at ${root}"
-        exit 0
-      fi
-      if [ "$SECONDS" -ge "$deadline" ]; then
-        echo "Timed out after {{ timeout }}s. {{ root }} is at '${root}', expected '${want:-any}'. Not Synced and Healthy:"
-        echo "${pending:-none}"
-        kubectl get applications -n argocd -o jsonpath='{range .items[*]}{.metadata.name}: {.status.conditions}{"\n"}{end}'
-        exit 1
-      fi
-      sleep 10
-    done
+    @KADE_REVISION="{{ revision }}" KADE_ROOT="{{ root }}" scripts/argocd-wait.sh "{{ timeout }}"
 
 # Create the Secrets for Grafana Cloud from .env: Alloy's export credentials and, if set, the grafana-operator token
 grafana-cloud-secret:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    touch .env
-    get() { sed -n "s/^$1=//p" .env | tail -1; }
-    url=$(get GRAFANA_CLOUD_OTLP_ENDPOINT); user=$(get GRAFANA_CLOUD_INSTANCE_ID); token=$(get GRAFANA_CLOUD_TOKEN)
-    if [ -z "$url" ] || [ -z "$user" ] || [ -z "$token" ]; then
-      # Alloy does not start without the Secret, so CI and new clones get one that points nowhere.
-      echo "GRAFANA_CLOUD_OTLP_ENDPOINT, GRAFANA_CLOUD_INSTANCE_ID or GRAFANA_CLOUD_TOKEN is missing in .env: Alloy runs but drops all telemetry."
-      url="http://127.0.0.1:9"; user="none"; token="none"
-    fi
-    kubectl create namespace kade-observability --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-    # Through files, not --from-literal, so the token is not in the process list.
-    kubectl create secret generic grafana-cloud -n kade-observability \
-      --from-file=url=<(printf '%s' "$url") \
-      --from-file=username=<(printf '%s' "$user") \
-      --from-file=password=<(printf '%s' "$token") \
-      --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-    echo "Secret grafana-cloud in kade-observability is up to date."
-    operator_token=$(get GRAFANA_OPERATOR_TOKEN)
-    if [ -n "$operator_token" ]; then
-      kubectl create secret generic grafana-operator -n kade-observability \
-        --from-file=token=<(printf '%s' "$operator_token") \
-        --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-      echo "Secret grafana-operator in kade-observability is up to date."
-    fi
+    @scripts/grafana-cloud-secret.sh
 
 # Give every deployed tenant a gateway key, kept in .env and generated on first use; remove keys of deleted tenants
 tenant-keys:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    touch .env
-    for t in $(kubectl get namespaces -l kade.vallejom.github.io/tenant -o jsonpath='{.items[*].metadata.name}'); do
-      t="${t#tenant-}"
-      var="KADE_TENANT_KEY_$(tr 'a-z-' 'A-Z_' <<<"$t")"
-      key=$(sed -n "s/^${var}=//p" .env | tail -1)
-      if [ -z "$key" ]; then
-        key="kade-$(openssl rand -hex 32)"
-        echo "${var}=${key}" >> .env
-      fi
-      # Through files, not --from-literal, so the key is not in the process list.
-      kubectl create secret generic "tenant-${t}-key" -n kade-gateway \
-        --from-file="${t}"=<(printf '{"key":"%s","metadata":{"tenant":"%s"}}' "$key" "$t") \
-        --dry-run=client -o yaml | kubectl label --local -f - kade.vallejom.github.io/tenant="$t" -o yaml | kubectl apply -f - >/dev/null
-      kubectl create secret generic gateway-key -n "tenant-${t}" \
-        --from-file=api-key=<(printf '%s' "$key") \
-        --dry-run=client -o yaml | kubectl apply -f - >/dev/null
-      echo "tenant ${t}: key in .env as ${var}"
-    done
-    for s in $(kubectl get secrets -n kade-gateway -l kade.vallejom.github.io/tenant -o jsonpath='{.items[*].metadata.name}'); do
-      t="${s#tenant-}"; t="${t%-key}"
-      # An assignment, so that set -e stops on an API error instead of deleting a live tenant's key.
-      ns=$(kubectl get namespace "tenant-${t}" --ignore-not-found -o name)
-      if [ -z "$ns" ]; then
-        kubectl delete secret "$s" -n kade-gateway
-      fi
-    done
+    @scripts/tenant-keys.sh
 
 # Send requests through the gateway as each tenant and check auth, allowlist, routing, streaming, the token limit and tenant attribution
 smoke:

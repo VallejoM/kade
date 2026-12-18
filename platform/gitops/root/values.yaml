@@ -1,5 +1,7 @@
 # Environment name: `local` (kind) or `cloud` (EKS, M3).
 environment: local
+# This repository. A fork or mirror changes only this line.
+repoURL: https://github.com/VallejoM/kade.git
 # Git revision of this repository that every Application deploys: a branch, tag or commit SHA.
 revision: main
 # URL of the Grafana instance that receives dashboards and alert rules. Empty: the `grafana` Application is not created.

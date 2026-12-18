@@ -125,11 +125,12 @@ spec:
     default: kade-default
   limits:
     tokensPerMinute: 60000
-    tokensPerDay: 2000000
+    tokensPerHour: 1000000
   budget:
-    externalTokensPerMonth: 3000000
-    alertAtPercent: [50, 80, 100]
+    externalTokensPerHour: 200000
 ```
+
+The full file, with the optional fields, is [`tenants/shop.yaml`](tenants/shop.yaml).
 
 </details>
 

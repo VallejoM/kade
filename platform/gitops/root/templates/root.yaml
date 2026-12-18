@@ -8,12 +8,13 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/VallejoM/kade.git
+    repoURL: {{ .Values.repoURL | quote }}
     targetRevision: {{ .Values.revision | quote }}
     path: platform/gitops/root
     helm:
       valuesObject:
         environment: {{ .Values.environment | quote }}
+        repoURL: {{ .Values.repoURL | quote }}
         revision: {{ .Values.revision | quote }}
         grafanaUrl: {{ .Values.grafanaUrl | quote }}
   destination:

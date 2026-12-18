@@ -19,6 +19,7 @@ Folders marked *planned* hold only a README until their milestone.
 | `evals/` | Incident label schema and examples |
 | `chaos/` | Incident scenarios with their expected root cause, validated against `chaos/schema/scenario.schema.json` |
 | `tests/schemas/` | Invalid fixtures that each schema must reject |
+| `scripts/` | Shell scripts behind the longer `just` recipes, checked by ShellCheck |
 | `tests/smoke/` | Requests through the gateway that CI sends after `just up` |
 | `platform/charts/tenant/` | Chart that renders a tenant file into platform resources, one Argo CD Application per tenant |
 | `platform/infra/terraform/` | *Planned, M3:* cloud infrastructure (EKS, Karpenter, IAM, S3) |
@@ -78,7 +79,7 @@ Never cut these to make a change smaller or faster:
 
 Traps that have already cost time. Add one here when you hit a new one.
 
-- **Never write `main` in `root/templates/apps/`.** Every reference to this repository uses `{{ .Values.revision }}`. A hard-coded `main` makes the cluster and CI deploy `main` for that app, and `just argocd-wait` only checks the root's commit, so CI stays green.
+- **Never write `main` or this repository's URL in `root/templates/`.** Every reference to this repository uses `{{ .Values.repoURL }}` and `{{ .Values.revision }}`. A hard-coded `main` makes the cluster and CI deploy `main` for that app, and `just argocd-wait` only checks the root's commit, so CI stays green.
 - **Helm 4 applies server-side.** After Argo CD adopts the release, `helm upgrade` conflicts with the `argocd-controller` field manager. `just argocd-reinstall` passes `--force-conflicts` only on Helm 4. CI pins Helm in `platform/local/helm-version`; `just doctor` warns if yours differs.
 - **Helm prints large numbers in scientific notation.** Values from YAML are floats, so `{{ .Values.x }}` renders `1000000` as `1e+06`. Pipe integers through `int64` in templates.
 - **An empty key in Helm values is null.** `redis:` with nothing under it drops all of the chart's defaults for that key. Delete the key or give it content.
