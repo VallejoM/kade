@@ -57,7 +57,7 @@
             "interactive",
             "batch"
           ],
-          "description": "Interactive requests are served before batch requests when the inference pool is saturated."
+          "description": "Not enforced until M3. Interactive requests are served before batch requests when the inference pool is saturated."
         },
         "models": {
           "type": "object",
@@ -76,7 +76,8 @@
               }
             },
             "default": {
-              "$ref": "#/$defs/modelAlias"
+              "$ref": "#/$defs/modelAlias",
+              "description": "Not enforced: the chart renders no default route, so clients always send `model`."
             }
           },
           "allOf": [
@@ -166,9 +167,10 @@
             "externalTokensPerHour": {
               "type": "integer",
               "minimum": 0,
-              "description": "Input plus output tokens per hour sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
+              "description": "Not enforced until M3 (#10): no external route exists yet, so no traffic reaches a provider whatever the value. Then: input plus output tokens per hour sent to external providers (kade-eu, kade-judge), failover from kade-default included. 0 means no external traffic: those requests get 429."
             },
             "alertAtPercent": {
+              "description": "Not enforced until M6: no budget alerts are rendered.",
               "type": "array",
               "uniqueItems": true,
               "items": {
@@ -180,6 +182,7 @@
           }
         },
         "mcp": {
+          "description": "Not enforced until M4: the gateway has no MCP routes yet.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -211,11 +214,12 @@
           "properties": {
             "captureContent": {
               "type": "boolean",
-              "description": "Keep prompts and completions in telemetry. Off by default."
+              "description": "Not enforced until M2. Keep prompts and completions in telemetry. Off by default."
             }
           }
         },
         "slo": {
+          "description": "Not enforced until M6: no SLO or burn-rate alerts are rendered.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -240,7 +244,7 @@
         "kade-eu",
         "kade-judge"
       ],
-      "description": "Logical model names exposed by the gateway. kade-default: self-hosted model (ADR-0005). kade-eu: EU provider API. kade-judge: frontier model for evals only."
+      "description": "Logical model names exposed by the gateway. kade-default: self-hosted model (ADR-0005). kade-eu: EU provider API, no backend until M3 (#10). kade-judge: frontier model for evals only, no backend yet. Until an alias has its own backend, an allowed request for it goes to the kade-default backend like any other."
     }
   }
 }
